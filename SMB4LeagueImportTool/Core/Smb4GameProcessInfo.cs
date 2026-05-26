@@ -1,18 +1,12 @@
 ﻿namespace SMB4LeagueImportTool.Core
 {
-    internal sealed class Smb4GameProcessInfo
+    internal sealed class Smb4GameProcessInfo(
+        string processName,
+        int processId)
     {
-        public Smb4GameProcessInfo(
-            string processName,
-            int processId)
-        {
-            ProcessName = processName;
-            ProcessId = processId;
-        }
+        public string ProcessName { get; } = processName;
 
-        public string ProcessName { get; }
-
-        public int ProcessId { get; }
+        public int ProcessId { get; } = processId;
 
         public string DisplayText =>
             $"{Smb4SaveConstants.GameExecutableFileName} (PID {ProcessId})";
