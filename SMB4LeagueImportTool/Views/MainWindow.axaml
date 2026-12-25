@@ -1,0 +1,312 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMB4LeagueImportTool.ViewModels" xmlns:views="using:SMB4LeagueImportTool.Views"
+        x:Class="SMB4LeagueImportTool.Views.MainWindow" x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}" Icon="avares://SMB4LeagueImportTool/Assets/icons/app.ico"
+        Width="1040" Height="670" MinWidth="794" MinHeight="500" FontSize="14"
+        Background="{DynamicResource CanvasBrush}">
+  <Window.Resources>
+    <ResourceDictionary>
+      <Thickness x:Key="TableViewRowPadding">6,4</Thickness>
+      <Thickness x:Key="TableViewCellPadding">8,0</Thickness>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="CanvasBrush" Color="#f5f5f5" />
+          <SolidColorBrush x:Key="PanelBrush" Color="#ffffff" />
+          <SolidColorBrush x:Key="SubtleBrush" Color="#fafafa" />
+          <SolidColorBrush x:Key="LineBrush" Color="#dedede" />
+          <SolidColorBrush x:Key="SecondaryBrush" Color="#535353" />
+          <SolidColorBrush x:Key="BrandBrush" Color="#106cbb" />
+          <SolidColorBrush x:Key="SuccessBrush" Color="#107c10" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#9c4b00" />
+          <SolidColorBrush x:Key="SelectionBrush" Color="#e5f1fb" />
+          <SolidColorBrush x:Key="TableViewRowBackgroundSelected" Color="#e5f1fb" />
+          <SolidColorBrush x:Key="TableViewRowBackgroundSelectedPointerOver" Color="#e5f1fb" />
+          <SolidColorBrush x:Key="TableViewRowBackgroundSelectedPressed" Color="#e5f1fb" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="CanvasBrush" Color="#202020" />
+          <SolidColorBrush x:Key="PanelBrush" Color="#292929" />
+          <SolidColorBrush x:Key="SubtleBrush" Color="#252525" />
+          <SolidColorBrush x:Key="LineBrush" Color="#434343" />
+          <SolidColorBrush x:Key="SecondaryBrush" Color="#c9c9c9" />
+          <SolidColorBrush x:Key="BrandBrush" Color="#76baff" />
+          <SolidColorBrush x:Key="SuccessBrush" Color="#79d77c" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#ffbc76" />
+          <SolidColorBrush x:Key="SelectionBrush" Color="#153e5d" />
+          <SolidColorBrush x:Key="TableViewRowBackgroundSelected" Color="#153e5d" />
+          <SolidColorBrush x:Key="TableViewRowBackgroundSelectedPointerOver" Color="#153e5d" />
+          <SolidColorBrush x:Key="TableViewRowBackgroundSelectedPressed" Color="#153e5d" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.flat, Button.header">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="10,6"/>
+    </Style>
+    <Style Selector="Button.header"><Setter Property="Padding" Value="0"/></Style>
+    <Style Selector="Button.flat StackPanel, StackPanel.inline">
+      <Setter Property="Orientation" Value="Horizontal"/>
+      <Setter Property="Spacing" Value="8"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="PathIcon">
+      <Setter Property="Width" Value="17"/>
+      <Setter Property="Height" Value="17"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="Border.rule">
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style Selector="TableViewRow" x:DataType="vm:LeagueGridRow">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+      <Setter Property="MinHeight" Value="48"/>
+    </Style>
+    <Style Selector="TableViewRow:selected">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
+    </Style>
+    <Style Selector="TableViewRow TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+    <Style Selector="TableViewRow CheckBox">
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="Focusable" Value="False"/>
+    </Style>
+    <Style Selector="TextBlock.positive"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/></Style>
+    <Style Selector="TextBlock.pending"><Setter Property="Foreground" Value="{DynamicResource BrandBrush}"/></Style>
+    <Style Selector="TextBlock.warning"><Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/></Style>
+    <Style Selector="TabStripItem:not(:selected) TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}"/>
+    </Style>
+    <Style Selector="TabStripItem">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="10,10"/>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <StackPanel Margin="24,16,24,16" Spacing="4">
+      <Grid ColumnDefinitions="Auto,*">
+        <StackPanel Spacing="4">
+          <TextBlock Text="SMB4 League Import Tool" FontSize="27" FontWeight="SemiBold"/>
+          <TextBlock Text="For Importing and Exporting League Saves" Foreground="{DynamicResource SecondaryBrush}"/>
+        </StackPanel>
+        <Button Grid.Column="1" Name="AboutButton" Content="About This Tool"
+                HorizontalAlignment="Right" VerticalAlignment="Center" Padding="16,8"
+                Command="{Binding AboutCommand}"/>
+      </Grid>
+      <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}"
+              BorderThickness="1" CornerRadius="6" Margin="0,10,0,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <PathIcon Margin="12,0" Data="M0 3H7L10 6H20V18H0Z M1 4V17H19V7H9.5L6.5 4Z"/>
+          <views:TrimmedTextBlock x:Name="SavesFolderPath" Grid.Column="1" VerticalAlignment="Center"
+                                  Text="{Binding SavesFolderText}" Margin="0,0,12,0"/>
+          <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource LineBrush}">
+            <Button Name="SelectSavesFolderButton" Classes="flat" Padding="18,10" Content="Change folder…"
+                    Command="{Binding SelectSavesFolderCommand}" TabIndex="0"/>
+          </Border>
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="rule" Background="{DynamicResource PanelBrush}" BorderThickness="0,1" Padding="12,7,24,7">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Name="LoadButton" Classes="flat" Command="{Binding LoadCommand}">
+            <StackPanel><PathIcon Data="M2 2H3.5V5A8 8 0 1 1 2 12H3.5A6.5 6.5 0 1 0 5 6H9V7.5H2Z"/>
+              <TextBlock Text="{Binding LoadCaption}"/></StackPanel>
+          </Button>
+          <Button Name="OpenSavesFolderButton" Classes="flat" Command="{Binding OpenSavesFolderCommand}" IsEnabled="{Binding IsFolderReady}">
+            <StackPanel><PathIcon Data="M0 3H7L10 6H20V18H0Z M1 4V17H19V7H9.5L6.5 4Z"/><TextBlock Text="Open folder"/></StackPanel>
+          </Button>
+          <Border Background="{DynamicResource LineBrush}" Width="1" Margin="4,6"/>
+          <Button Name="ExportButton" Classes="flat" Command="{Binding ExportCommand}">
+            <StackPanel><PathIcon Data="M9 0H11V11L15 7L16 8L10 14L4 8L5 7L9 11Z M1 13H2.5V17H17.5V13H19V19H1Z"/>
+              <TextBlock Text="Export save"/></StackPanel>
+          </Button>
+          <Button Name="MoreButton" Classes="flat" AutomationProperties.Name="More actions" ToolTip.Tip="More actions">
+            <PathIcon Data="M1 5a2 2 0 1 1 4 0a2 2 0 1 1 -4 0 M9 5a2 2 0 1 1 4 0a2 2 0 1 1 -4 0 M17 5a2 2 0 1 1 4 0a2 2 0 1 1 -4 0"/>
+            <Button.Flyout>
+              <MenuFlyout>
+                <MenuItem Header="Show details" Click="ShowDetails"/>
+                <MenuItem Header="Copy GUID" Click="CopyGuid" IsEnabled="{Binding SelectedRow.Model.HasValidGuid, FallbackValue=False}"/>
+                <MenuItem Header="Show in folder" Command="{Binding RevealCommand}" IsEnabled="{Binding SelectedRow.Model.HasSaveFile, FallbackValue=False}"/>
+                <MenuItem Header="Copy file name" Click="CopyFileName" IsEnabled="{Binding SelectedRow.Model.HasSaveFile, FallbackValue=False}"/>
+                <Separator/>
+                <MenuItem Name="OpenLogsButton" Header="Open logs" Command="{Binding OpenLogsCommand}"/>
+                <MenuItem Name="QuitButton" Header="Exit" Command="{Binding QuitCommand}"/>
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+        <TextBox Name="SearchBox" Grid.Column="1" Width="218" MinHeight="32" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="8,0" PlaceholderText="Search saves" Text="{Binding Search}"
+                 AutomationProperties.Name="Search saves by name, type, GUID or file name" IsEnabled="{Binding IsDataLoaded}">
+          <TextBox.InnerLeftContent>
+            <PathIcon Margin="10,0,0,0" Width="15" Height="15" Data="M0 7a7 7 0 1 1 14 0a7 7 0 1 1 -14 0 M1.5 7a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0 M12 11L19 18L18 19L11 12Z"/>
+          </TextBox.InnerLeftContent>
+        </TextBox>
+      </Grid>
+    </Border>
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Background="{DynamicResource PanelBrush}" IsEnabled="{Binding IsIdle}">
+      <Grid RowDefinitions="Auto,*">
+        <Border Classes="rule" Background="{DynamicResource SubtleBrush}" Padding="8,2,0,0">
+          <TabStrip Name="Filters" SelectedIndex="{Binding Filter, Mode=TwoWay}" IsEnabled="{Binding IsDataLoaded}">
+            <TabStripItem><StackPanel Classes="inline"><TextBlock Text="All saves"/><TextBlock Classes="muted" Text="{Binding Rows.Count}" VerticalAlignment="Center"/></StackPanel></TabStripItem>
+            <TabStripItem Content="Registered" ToolTip.Tip="Registered in master.sav"/>
+            <TabStripItem Content="Unregistered" ToolTip.Tip="Not registered in master.sav"/>
+            <TabStripItem Content="Pending changes"/>
+          </TabStrip>
+        </Border>
+        <TableView Grid.Row="1" Name="LeaguesTable" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding SelectedRow}"
+                   Background="{DynamicResource PanelBrush}" CanUserResizeColumns="True" BorderThickness="0" AutomationProperties.Name="Leagues and franchises">
+          <TableView.Columns>
+            <TableViewColumn Width="104" HorizontalContentAlignment="Center">
+              <TableViewColumn.Header>
+                <Button Name="RegisteredHeader" Classes="header" Command="{Binding SortByRegisteredCommand}">
+                  <StackPanel Classes="inline" Spacing="3">
+                    <TextBlock Text="Registered" FontSize="12"/>
+                    <Path Width="8" Height="5" Stretch="Uniform" VerticalAlignment="Center"
+                          Fill="{Binding $parent[Button].Foreground}"
+                          Data="{Binding IsSortedAscending, Converter={x:Static views:MainWindow.SortGlyph}}"/>
+                  </StackPanel>
+                </Button>
+              </TableViewColumn.Header>
+              <TableViewColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:LeagueGridRow">
+                  <CheckBox IsChecked="{Binding IsRegistered}" IsEnabled="{Binding CanToggleRegistration}"
+                            AutomationProperties.Name="{Binding AccessibleName}"/>
+                </DataTemplate>
+              </TableViewColumn.CellTemplate>
+            </TableViewColumn>
+            <TableViewColumn Width="*">
+              <TableViewColumn.Header>
+                <Button Name="NameHeader" Classes="header" Command="{Binding SortByNameCommand}">
+                  <StackPanel Classes="inline">
+                    <TextBlock Text="Name" FontSize="13"/>
+                    <Path Width="8" Height="5" Stretch="Uniform" VerticalAlignment="Center"
+                          Fill="{Binding $parent[Button].Foreground}"
+                          Data="{Binding NameAscending, Converter={x:Static views:MainWindow.SortGlyph}}"/>
+                  </StackPanel>
+                </Button>
+              </TableViewColumn.Header>
+              <TableViewColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:LeagueGridRow">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <PathIcon Foreground="{DynamicResource SecondaryBrush}" Data="M2 0H12L18 6V22H2Z M3.5 1.5V20.5H16.5V7H11V1.5Z M5 11H15V12H5Z M5 15H15V16H5Z"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                      <views:TrimmedTextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                      <views:TrimmedTextBlock Classes="muted" Text="{Binding DisplayGuid}" FontSize="12"/>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </TableViewColumn.CellTemplate>
+            </TableViewColumn>
+            <TableViewColumn Header="Type" Width="92">
+              <TableViewColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:LeagueGridRow"><TextBlock Text="{Binding TypeText}" FontSize="13"/></DataTemplate>
+              </TableViewColumn.CellTemplate>
+            </TableViewColumn>
+            <TableViewColumn Header="Status" Width="142">
+              <TableViewColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:LeagueGridRow">
+                  <StackPanel Classes="inline" Spacing="6" ToolTip.Tip="{Binding Guidance}">
+                    <PathIcon IsVisible="{Binding Locked}" Width="12" Height="14" Data="M2 7V4A4 4 0 0 1 10 4V7H12V16H0V7Z M3.5 7H8.5V4A2.5 2.5 0 0 0 3.5 4Z M1.5 8.5V14.5H10.5V8.5Z"/>
+                    <TextBlock IsVisible="{Binding !Locked}" Text="●" FontSize="11" Classes.positive="{Binding Positive}"
+                               Classes.pending="{Binding Changed}" Classes.warning="{Binding Warning}"/>
+                    <TextBlock Text="{Binding Status}" FontSize="13" Classes.pending="{Binding Changed}" Classes.warning="{Binding Warning}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </TableViewColumn.CellTemplate>
+            </TableViewColumn>
+          </TableView.Columns>
+        </TableView>
+        <TextBlock Grid.Row="1" Text="{Binding EmptyMessage}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Margin="16,48,16,0" TextWrapping="Wrap" IsHitTestVisible="False"/>
+      </Grid>
+      <Border Grid.Column="1" Width="286" IsVisible="{Binding DetailsOpen}" BorderThickness="1,0,0,0"
+              BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SubtleBrush}">
+        <Grid RowDefinitions="*,Auto">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="18,10" Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Details" VerticalAlignment="Center" FontWeight="SemiBold"/>
+              <Button Grid.Column="1" Classes="flat" Content="✕" AutomationProperties.Name="Close details" Click="CloseDetails"/>
+            </Grid>
+            <TextBlock IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNull}}" Classes="muted" Text="Select a save to see its details."/>
+            <ContentControl Content="{Binding SelectedRow}" HorizontalContentAlignment="Stretch">
+              <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="vm:LeagueGridRow">
+                  <StackPanel Spacing="9">
+                    <Border Classes="rule" Padding="0,0,0,10">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Width="44" Height="48" Background="{DynamicResource SelectionBrush}" CornerRadius="6" VerticalAlignment="Top">
+                          <PathIcon Width="22" Height="26" Foreground="{DynamicResource BrandBrush}" Data="M2 0H12L18 6V22H2Z M3.5 1.5V20.5H16.5V7H11V1.5Z M5 11H15V12H5Z M5 15H15V16H5Z"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="19"/>
+                          <TextBlock Classes="muted" Text="{Binding Description}"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                    <StackPanel Spacing="3">
+                      <TextBlock Classes="muted" Text="Current registration"/>
+                      <TextBlock Text="{Binding Current}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Changed}" Spacing="3">
+                      <TextBlock Classes="muted" Text="Pending change"/>
+                      <TextBlock Classes="pending" Classes.warning="{Binding Warning}" Text="{Binding Status}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="muted" Text="Save identifier (GUID)"/>
+                      <SelectableTextBlock Text="{Binding DisplayGuid}" TextWrapping="Wrap" FontSize="13"/>
+                      <TextBlock Classes="muted" Text="File name" Margin="0,6,0,0"/>
+                      <SelectableTextBlock Text="{Binding Model.Info.SaveFileName}" IsVisible="{Binding !Missing}" TextWrapping="Wrap" FontSize="13"/>
+                      <TextBlock Text="File missing" Classes="warning" IsVisible="{Binding Missing}"/>
+                      <TextBlock Text="{Binding Guidance}" Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
+
+          </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="16,6,16,14"
+              IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Button IsEnabled="{Binding SelectedRow.Model.HasValidGuid, FallbackValue=False}" HorizontalAlignment="Stretch"
+                  Content="Copy GUID" Click="CopyGuid"/>
+          <Button Grid.Column="1" Name="UndoButton" HorizontalAlignment="Stretch" Content="Undo change"
+                  Command="{Binding UndoRowCommand}" IsEnabled="{Binding SelectedRow.Changed, FallbackValue=False}"/>
+        </Grid>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="3" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <StackPanel Classes="inline" IsVisible="{Binding HasUnsavedChanges}">
+            <TextBlock Classes="warning" Text="●"/><TextBlock Text="{Binding Summary}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+          </StackPanel>
+          <TextBlock Name="Status" IsVisible="{Binding !HasUnsavedChanges}" Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock Classes="muted" Text="{Binding Totals}" ToolTip.Tip="{Binding Totals}" IsVisible="{Binding IsDataLoaded}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <Button Grid.Column="1" Name="DiscardButton" Content="Discard all" MinWidth="110" IsEnabled="{Binding HasUnsavedChanges}" Command="{Binding DiscardCommand}"/>
+        <Button Grid.Column="2" Name="SaveButton" Classes="accent" Content="Review changes" MinWidth="144" Command="{Binding SaveCommand}"/>
+      </Grid>
+    </Border>
+    <ProgressBar Grid.Row="1" VerticalAlignment="Bottom" Height="3" IsIndeterminate="True" IsVisible="{Binding IsBusy}"/>
+  </Grid>
+</Window>

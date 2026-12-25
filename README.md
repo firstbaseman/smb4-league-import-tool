@@ -1,28 +1,21 @@
-<img width="1000" height="266" alt="image" src="https://github.com/user-attachments/assets/292e3fee-5283-4f59-a556-4c1e1112c087" />
+<img width="1000" alt="Super Mega Baseball 4 League Import Tool — Avalonia Build" src="docs/avalonia-header.png" />
 
 
 # Super Mega Baseball 4 League Import Tool (LIT)
 
-**SMB4 League Import Tool**, or **LIT**, is a save-management utility for **Super Mega Baseball 4**.
-It helps you register, unregister, manage, and export custom league/franchise save files so SMB4 can actually see them in-game.
-Pretty much, if you have a `league-*.sav` file that exists in your save folder but does not show up in SMB4, this tool helps connect it to your `master.sav` registration list.
+**Version 0.21A (December 25, 2026)** · [Download for Windows or Linux](#download) · [Quick tutorial](#quick-tutorial)
 
----
+You download a league, drop the `league-*.sav` file into your saves folder, fire up **Super Mega Baseball 4** and... nothing.
+
+You can sit there looking right at the file in Windows Explorer. So why can't SMB4 see it?
 
 ## What This Tool Does
 
-LIT reads your SMB4 save folder, finds your `master.sav`, scans your `league-*.sav` files, and shows which leagues/franchises are currently registered. 
-SMB4 only loads leagues and franchises that are listed in the registration table inside `master.sav`.
+SMB4 keeps a list of the leagues and franchises it loads in a file called `master.sav`. Copying somebody's league into your folder gets the save onto your PC. It doesn't add that league to the list.
 
-LIT lets you:
-- See registered and unregistered leagues/franchises
-- Register or unregister saves with one checkbox
-- Export individual `league-*.sav` files for sharing
-- Detect missing save files
-- Detect filename/internal GUID mismatches
-- Repair mismatched filenames after asking first
-- Save changes with timestamped backups
-- Open diagnostic logs when troubleshooting
+That's where the **League Import Tool (LIT)** comes in. Load your saves, check **Registered** next to the league you want and click **Review changes**. LIT updates the list and backs up `master.sav`.
+
+Change your mind? Uncheck it and save again. The league disappears from the game. The file stays right where you put it.
 
 ---
 
@@ -45,91 +38,63 @@ It mainly updates which league/franchise save files SMB4 should load from `maste
 
 ---
 
+## What changed since 0.20?
+
+You can move the executable by itself now. Sorting the list leaves the save order alone, and one corrupt league no longer stops the whole folder from loading. The new Avalonia interface follows your system theme. There's also an experimental native Linux build. [See the changes in the user guide](docs/README.txt).
+
 ## Quick Tutorial
 
 ### 1. Close Super Mega Baseball 4
 
-Do this before editing saves. No hero ball here.
+Close the game completely. Sitting at the main menu still counts as running the game.
 
 ### 2. Back up your saves
 
-The tool creates backups when saving changes, but you should still keep your own backup.
+Copy the whole saves folder somewhere safe. LIT backs up master.sav when you save changes. That backup won't bring back a league file you accidentally overwrote.
 
 ### 3. Launch the tool
 
-Run:
+On Windows, run:
 
 ```text
 SMB4LeagueImportTool.exe
 ```
 
+On Linux, see [Linux / Steam Deck](#linux--steam-deck).
+
 ### 4. Select your SMB4 saves folder
 
-Click:
+Choose **Change folder…** and open the folder containing `master.sav` and your `league-*.sav` files. On Windows, look under `%LOCALAPPDATA%\Metalhead\Super Mega Baseball 4\<SteamID64>`.
 
-```text
-Select SMB4 Saves Folder
-```
+LIT remembers the last folder you used. I'm using a copy with sample saves here. Keep an eye on **Beta League**.
 
-Choose the folder that contains:
-
-```text
-master.sav
-league-*.sav
-```
-
-For Steam installs, the folder is commonly somewhere under:
-
-```text
-Steam\userdata\<SteamUserId>\1487210\remote
-```
-
-`1487210` is the Steam App ID for Super Mega Baseball 4.
+![The example folder is selected and the list is ready to load.](docs/screenshots/folder.png)
 
 ### 5. Load your leagues/franchises
 
-Click:
+Click **Load saves**. Search by name, type, GUID or filename. The details panel shows the internal GUID alongside the actual filename. **Registered** and **Unregistered** show the saved state. **Pending changes** shows your edits. In this example, **Beta League** is on disk but its **Registered** box is empty.
 
-```text
-Load All League/Franchise Saves
-```
-
-The tool will scan your saves folder and show:
-- Default leagues
-- Custom leagues
-- Franchise saves
-- Registration status
-- League names
-- GUIDs
-- Save filenames
+![Loaded saves with Beta League unchecked and five entries registered.](docs/screenshots/loaded.png)
 
 ### 6. Check or uncheck Registered
 
-Checked:
+Check **Beta League** to make it appear in SMB4. Unchecking a league hides it from the game and leaves its file on disk. The footer counts all pending changes, including any hidden by a filter. Choose **Undo change** for one row or **Discard all** to restore the last saved registrations.
 
-```text
-The league/franchise should appear in SMB4.
-```
+![Beta League is now checked and Review changes is enabled.](docs/screenshots/registered.png)
 
-Unchecked:
+### 7. Click Review changes
 
-```text
-The save file stays on disk, but SMB4 should not load it from the registration list.
-```
+Check the destination, names and registration counts before choosing **Yes**. Adding Beta League increases the count from five to six.
 
-### 7. Click Save Changes
+![Confirm Save Changes shows five registrations before and six after.](docs/screenshots/confirm.png)
 
-The tool updates `master.sav` and creates a timestamped backup.
+Wait for the status bar to confirm that the tool updated `master.sav` and made a backup. Look in your saves folder for a file such as `master.sav.20260403-153012-123.bak`.
 
-Backup files look like:
-
-```text
-master.sav.20260403-153012-123.bak
-```
+![The status bar confirms a successful save and timestamped backup.](docs/screenshots/saved.png)
 
 ### 8. Launch SMB4 and verify
 
-Open SMB4 and confirm your leagues/franchises appear as expected.
+Close LIT and fire up SMB4. In this example, Beta League should show up now. Same league file. The game finally knows to load it.
 
 ---
 
@@ -168,7 +133,7 @@ If `master.sav` references a league/franchise file that is missing, LIT will war
 Each `league-*.sav` file has an internal GUID. 
 Sometimes files are copied, renamed, exported, or shared manually, and the filename no longer matches the internal GUID.
 
-LIT can detect this and ask whether you want to repair the filename. It does **not** silently rename files behind your back.
+LIT lists mismatches and any destination backups before asking whether to repair filenames. Choosing **Yes** applies the repairs immediately. **Discard all** only undoes pending registration changes.
 
 ---
 
@@ -177,10 +142,10 @@ LIT can detect this and ask whether you want to repair the filename. It does **n
 Select a league or franchise row and click:
 
 ```text
-Export .sav file
+Export save
 ```
 
-This copies the selected save file to another location for sharing or backup. It doesn't modify the original file.
+Pick a new filename or a different folder. If you tell the save dialog to replace an existing file, it will. That includes master.sav.
 
 ---
 
@@ -191,7 +156,7 @@ LIT writes diagnostic logs to help troubleshoot issues.
 Logs include:
 
 - Tool version
-- Windows/.NET version
+- Operating system and .NET version
 - Selected saves folder
 - Load/save/export events
 - Filename repair results
@@ -208,7 +173,7 @@ On native Windows, logs are usually stored here:
 You can also click:
 
 ```text
-Open Logs Folder
+… → Open logs
 ```
 
 inside the tool.
@@ -231,41 +196,41 @@ Steam Cloud is useful, but when you are editing save files manually, it can also
 
 ---
 
-## Linux / Steam Deck / Wine / Proton Notes
+## Linux / Steam Deck
 
-LIT is still a Windows application. There is no native Linux build yet.
+> **Experimental** — The Linux build has not been tested on Linux or Steam Deck. Close SMB4 yourself and use a copy of your saves. Running-game detection is unverified.
 
-However, v0.19 includes best-effort compatibility improvements for users running the tool through Wine, Proton, Steam Deck, or Protontricks.
+LIT has a native Linux build for 64-bit PCs and the Steam Deck. It does not need Wine, Proton or Protontricks, even though SMB4 itself runs through Proton.
 
-The tool can now:
-- Detect when it appears to be running under Wine or Proton
-- Log Wine/Proton environment details
-- Detect the expected Super Mega Baseball 4 Steam App ID: `1487210`
-- Warn if it appears to be running inside the wrong Protontricks prefix
-- Use a more Linux-friendly log path when possible
-- Fall back to the Wine prefix's Windows-style LocalAppData path if needed
+1. Choose the `linux-x64` executable.
+2. On Steam Deck, switch to Desktop Mode.
+3. Run `SMB4LeagueImportTool` from the folder where you saved it.
 
-For Protontricks users, choose:
+If it does not start, allow it to run as a program: `chmod +x SMB4LeagueImportTool`, or **Properties > Permissions > Is executable** in the Steam Deck file manager.
+
+For a normal Steam install, the saves folder is usually:
+
+```text
+~/.local/share/Steam/steamapps/compatdata/1487210/pfx/drive_c/users/steamuser/AppData/Local/Metalhead/Super Mega Baseball 4/<SteamID64>
+```
+
+`1487210` is the Steam App ID for Super Mega Baseball 4. The path is different if the game is in another Steam library, or if Steam is installed through Flatpak. `.local` is a hidden folder. In most folder pickers, `Ctrl+H` shows hidden folders.
+
+Logs and settings are stored here:
+
+```text
+~/.local/share/SMB4LeagueImportTool
+```
+
+### Using the Windows build through Wine or Proton
+
+Use the native Linux build if you can. The Windows build still detects Wine and Proton, logs environment details, and warns if it appears to run in the wrong Protontricks prefix. For Protontricks, choose:
 
 ```text
 Super Mega Baseball 4 (1487210)
 ```
 
-When browsing for saves on Linux or Steam Deck, your SMB4 save folder may appear through Wine as something like:
-
-```text
-Z:\home\<user>\.local\share\Steam\userdata\<SteamUserId>\1487210\remote
-```
-
-or:
-
-```text
-Z:\home\<user>\.steam\steam\userdata\<SteamUserId>\1487210\remote
-```
-
-Exact paths may vary depending on Steam install location, Steam Deck setup, Flatpak installs, custom Steam libraries, and Wine/Proton configuration.
-
-This is compatibility support, not native Linux support.
+If the window stays blank or flickers, set the environment variable `SMB4LIT_SOFTWARE_RENDERING` to `1`. This also works for the native Linux build.
 
 ---
 
@@ -317,7 +282,7 @@ Use the logs.
 Click:
 
 ```text
-Open Logs Folder
+… → Open logs
 ```
 
 or manually check the log path shown by the tool.
@@ -326,7 +291,7 @@ When reporting an issue, include:
 
 - Tool version
 - OS/platform
-- Whether you used Windows, Wine, Proton, Steam Deck, or Protontricks
+- Whether you used the Windows or Linux build, and whether it ran through Wine, Proton or Protontricks
 - Whether Steam Cloud was enabled
 - What you were trying to do
 - Relevant log contents
@@ -335,26 +300,44 @@ When reporting an issue, include:
 
 ## Download
 
-Download the latest release from the GitHub Releases page.
+Choose the executable for your platform from the [project releases](https://github.com/firstbaseman/smb4-league-import-tool/releases). Each platform needs only one file.
 
-Use the packaged ZIP file, extract it, then run:
+| System | File |
+|---|---|
+| Windows x64 | `SMB4LeagueImportTool.exe` |
+| Linux x64 and Steam Deck | `SMB4LeagueImportTool` |
+
+Both builds carry their own copy of .NET, Avalonia, SQLite and Skia. That's why the executable is big. The app unpacks the native libraries it needs automatically when it starts. You don't need to install .NET.
+
+---
+
+## Building From Source
+
+You need the .NET 10 SDK.
 
 ```text
-SMB4LeagueImportTool.exe
+dotnet run --project SMB4LeagueImportTool
+dotnet test
 ```
 
-Do not run the EXE directly from inside the ZIP.
+Run `./publish.ps1` in PowerShell to build and verify both single-file releases. The script writes one executable each to `publish/win-x64` and `publish/linux-x64`. You can also publish directly with the .NET SDK.
+
+```sh
+dotnet publish SMB4LeagueImportTool -c Release -r win-x64 --self-contained true -o publish/win-x64
+dotnet publish SMB4LeagueImportTool -c Release -r linux-x64 --self-contained true -o publish/linux-x64
+```
+
+The tool is built with [Avalonia](https://avaloniaui.net/). To keep settings and logs away from your normal ones while testing, set the environment variable `SMB4LIT_DATA_DIR` to another folder.
 
 ---
 
 ## License
 
 Released under the MIT License.
-See `LICENSE` for details.
+See `LICENSE.txt` for details.
 
 ---
 
 ## Disclaimer
 
 This is a community tool and is not affiliated with, endorsed by, or supported by Metalhead Software, Electronic Arts, or Super Mega Baseball 4. Use at your own risk, and always back up your saves.
-

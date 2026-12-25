@@ -12,11 +12,7 @@
 
         public SavManager()
         {
-
-            string appTempRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SMB4LeagueImportTool",
-                "Temp");
+            string appTempRoot = Path.Combine(AppPathResolver.GetAppDataFolderPath(), "Temp");
 
             _tempRoot = Path.Combine(appTempRoot, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempRoot);
@@ -33,11 +29,9 @@
             if (!File.Exists(savPath))
                 throw new FileNotFoundException("SAV file not found.", savPath);
 
-            string baseName = Path.GetFileNameWithoutExtension(savPath);
-
-            string tempSqlite = Path.Combine(
-                _tempRoot,
-                $"{baseName}-{Guid.NewGuid():N}.sqlite");
+            // The per-session directory is already unique. Keep SQLite paths short
+            // even when the platform supplies a long temporary data directory.
+            string tempSqlite = Path.Combine(_tempRoot, Path.GetRandomFileName());
 
             SavCompression.DecompressSavToFile(savPath, tempSqlite);
 

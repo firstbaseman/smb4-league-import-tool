@@ -1,17 +1,19 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace SMB4LeagueImportTool.Core
 {
     public static class RuntimeEnvironmentInfo
     {
-        public static bool IsProbablyWineOrProton()
-        {
-            return HasWineRegistryKey() ||
-                   HasWineEnvironmentVariables() ||
-                   HasProtonEnvironmentVariables();
-        }
+        /// <summary>
+        /// True when the Windows build runs on Wine/Proton. Steam's environment variables
+        /// are no evidence of that, because Steam sets them on real Windows as well.
+        /// </summary>
+        public static bool IsProbablyWineOrProton() =>
+            OperatingSystem.IsWindows() &&
+            (HasWineVersionExport() || HasWineRegistryKey());
 
         public static bool IsExpectedSmb4SteamContext()
         {
@@ -32,6 +34,9 @@ namespace SMB4LeagueImportTool.Core
 
         public static string GetRuntimeLabel()
         {
+            if (OperatingSystem.IsLinux())
+                return "Native Linux environment detected";
+
             return IsProbablyWineOrProton()
                 ? "Wine/Proton compatibility environment detected"
                 : "Native Windows environment detected";
@@ -60,6 +65,9 @@ namespace SMB4LeagueImportTool.Core
 
         private static bool HasWineRegistryKey()
         {
+            if (!OperatingSystem.IsWindows())
+                return false;
+
             try
             {
                 using var key = Registry.CurrentUser.OpenSubKey(@"Software\Wine");
@@ -71,18 +79,10 @@ namespace SMB4LeagueImportTool.Core
             }
         }
 
-        private static bool HasWineEnvironmentVariables()
-        {
-            return !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WINEPREFIX"));
-        }
-
-        private static bool HasProtonEnvironmentVariables()
-        {
-            return
-                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("STEAM_COMPAT_DATA_PATH")) ||
-                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SteamAppId")) ||
-                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SteamGameId"));
-        }
+        // Wine's ntdll.dll exports this function. The one in Windows does not.
+        private static bool HasWineVersionExport() =>
+            NativeLibrary.TryLoad("ntdll.dll", out nint ntdll) &&
+            NativeLibrary.TryGetExport(ntdll, "wine_get_version", out _);
 
         private static bool PathContainsSteamAppIdSegment(
             string path,

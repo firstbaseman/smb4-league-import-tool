@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 
 namespace SMB4LeagueImportTool.Core
 {
-    // Opens folders in Windows Explorer.
-    // Keeps shell/process launching details out of the form.
+    // Opens folders in the system file manager.
+    // Keeps shell/process launching details out of the view model.
     public static class ShellFolderOpener
     {
         public static void OpenExistingFolder(string folderPath)
@@ -26,6 +26,14 @@ namespace SMB4LeagueImportTool.Core
 
             Directory.CreateDirectory(folderPath);
             OpenFolder(folderPath);
+        }
+
+        public static void Reveal(string path)
+        {
+            if (OperatingSystem.IsWindows())
+                Process.Start(new ProcessStartInfo("explorer.exe") { Arguments = $"/select,\"{path}\"" });
+            else
+                OpenExistingFolder(Path.GetDirectoryName(path)!);
         }
 
         private static void OpenFolder(string folderPath)

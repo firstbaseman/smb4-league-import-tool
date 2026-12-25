@@ -6,17 +6,34 @@ namespace SMB4LeagueImportTool.Core
 {
     public static class AppPathResolver
     {
+        /// <summary>
+        /// Set this environment variable to keep settings and logs in a folder of your choice.
+        /// </summary>
+        public const string DataFolderVariable = "SMB4LIT_DATA_DIR";
+
+        /// <summary>Folder for settings. Logs are in a subfolder, except under Wine/Proton.</summary>
+        public static string GetAppDataFolderPath() =>
+            GetDataFolderOverride() ??
+            Path.Combine(
+                Environment.GetFolderPath(
+                    Environment.SpecialFolder.LocalApplicationData,
+                    Environment.SpecialFolderOption.Create),
+                "SMB4LeagueImportTool");
+
         public static string GetLogFolderPath()
         {
+            if (GetDataFolderOverride() is { } dataFolder)
+                return Path.Combine(dataFolder, "Logs");
+
             if (RuntimeEnvironmentInfo.IsProbablyWineOrProton())
             {
-                string? linuxFriendlyLogPath = TryGetLinuxFriendlyLogPath();
+                string? linuxFriendlyLogPath = TryGetLinuxFriendlyLogPath(Environment.GetEnvironmentVariable);
 
                 if (!string.IsNullOrWhiteSpace(linuxFriendlyLogPath))
                     return linuxFriendlyLogPath;
             }
 
-            return GetWindowsLocalAppDataLogPath();
+            return Path.Combine(GetAppDataFolderPath(), "Logs");
         }
 
         public static string GetLogFolderDisplayPath()
@@ -29,17 +46,18 @@ namespace SMB4LeagueImportTool.Core
             return logFolderPath;
         }
 
-        private static string GetWindowsLocalAppDataLogPath()
+        private static string? GetDataFolderOverride()
         {
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SMB4LeagueImportTool",
-                "Logs");
+            string? folder = Environment.GetEnvironmentVariable(DataFolderVariable);
+            return string.IsNullOrWhiteSpace(folder) ? null : folder;
         }
 
-        private static string? TryGetLinuxFriendlyLogPath()
+        /// <summary>
+        /// Under Wine/Proton, finds a log folder in the Linux home folder, as a Wine path.
+        /// </summary>
+        public static string? TryGetLinuxFriendlyLogPath(Func<string, string?> getVariable)
         {
-            string? xdgDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+            string? xdgDataHome = getVariable("XDG_DATA_HOME");
 
             if (LooksLikeUnixAbsolutePath(xdgDataHome))
             {
@@ -47,7 +65,7 @@ namespace SMB4LeagueImportTool.Core
                     CombineUnixPath(xdgDataHome!, "SMB4LeagueImportTool", "Logs"));
             }
 
-            string? home = Environment.GetEnvironmentVariable("HOME");
+            string? home = getVariable("HOME");
 
             if (LooksLikeUnixAbsolutePath(home))
             {
@@ -55,7 +73,7 @@ namespace SMB4LeagueImportTool.Core
                     CombineUnixPath(home!, ".local", "share", "SMB4LeagueImportTool", "Logs"));
             }
 
-            string? steamCompatDataPath = Environment.GetEnvironmentVariable("STEAM_COMPAT_DATA_PATH");
+            string? steamCompatDataPath = getVariable("STEAM_COMPAT_DATA_PATH");
             string? derivedHome = TryDeriveHomeFromUnixPath(steamCompatDataPath);
 
             if (LooksLikeUnixAbsolutePath(derivedHome))
@@ -136,7 +154,7 @@ namespace SMB4LeagueImportTool.Core
         // so Path.Combine would use backslashes even when constructing Unix-style paths.
         private static string CombineUnixPath(params string[] parts)
         {
-            return string.Join(
+            return "/" + string.Join(
                 "/",
                 parts
                     .Where(p => !string.IsNullOrWhiteSpace(p))

@@ -10,9 +10,7 @@ namespace SMB4LeagueImportTool.Core
             if (string.IsNullOrWhiteSpace(savesFolderPath))
                 throw new ArgumentException("Saves folder path cannot be empty.", nameof(savesFolderPath));
 
-            string masterSavPath = Path.Combine(
-                savesFolderPath,
-                Smb4SaveConstants.MasterSaveFileName);
+            string masterSavPath = Smb4SaveFolderValidator.GetMasterSavPath(savesFolderPath);
 
             if (!File.Exists(masterSavPath))
                 throw new FileNotFoundException("master.sav was not found.", masterSavPath);
@@ -66,9 +64,7 @@ namespace SMB4LeagueImportTool.Core
 
             ArgumentNullException.ThrowIfNull(rawGuidHexValues);
 
-            string masterSavPath = Path.Combine(
-                savesFolderPath,
-                Smb4SaveConstants.MasterSaveFileName);
+            string masterSavPath = Smb4SaveFolderValidator.GetMasterSavPath(savesFolderPath);
 
             if (!File.Exists(masterSavPath))
                 throw new FileNotFoundException("master.sav was not found.", masterSavPath);

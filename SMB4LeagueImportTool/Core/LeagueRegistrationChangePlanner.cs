@@ -4,7 +4,7 @@ namespace SMB4LeagueImportTool.Core
 {
     /// <summary>
     /// Builds a save plan from the current league grid state.
-    /// Does not touch WinForms, SQLite, or the filesystem.
+    /// Does not touch the UI, SQLite, or the filesystem.
     /// </summary>
     public static class LeagueRegistrationChangePlanner
     {

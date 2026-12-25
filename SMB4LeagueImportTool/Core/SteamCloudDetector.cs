@@ -10,7 +10,7 @@
             if (!Directory.Exists(savesFolderPath))
                 return false;
 
-            string autoCloudPath = Path.Combine(
+            string autoCloudPath = SaveFolderFiles.GetPath(
                 savesFolderPath,
                 Smb4SaveConstants.SteamAutoCloudFileName);
 

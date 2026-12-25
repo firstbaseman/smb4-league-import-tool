@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using SMB4LeagueImportTool.Models;
 
 namespace SMB4LeagueImportTool.Core
@@ -28,15 +28,23 @@ namespace SMB4LeagueImportTool.Core
             {
                 string leagueSavPath = originalLeagueSavPath;
                 string fileName = Path.GetFileName(leagueSavPath);
-                string tempSqlitePath;
+                string rawGuid;
+                string displayName;
+                bool isFranchise;
 
                 try
                 {
-                    tempSqlitePath = savManager.DecompressSavToTemp(leagueSavPath);
+                    string tempSqlitePath = savManager.DecompressSavToTemp(leagueSavPath);
+
+                    (rawGuid, string? name, isFranchise) = ReadLeague(tempSqlitePath);
+                    if (!LeagueGuidHelper.IsValidRawGuidHex(rawGuid))
+                        throw new InvalidDataException("Missing or invalid league ID.");
+                    displayName = name ?? Path.GetFileNameWithoutExtension(fileName);
                 }
-                catch (Exception ex)
+                // A TypeInitializationException means SQLite itself is broken, not this file.
+                catch (Exception ex) when (ex is not TypeInitializationException)
                 {
-                    AppLogger.Error($"Failed to decompress league save: {fileName}", ex);
+                    AppLogger.Error($"Failed to open league save: {fileName}", ex);
 
                     var brokenInfo = new LeagueRowInfo
                     {
@@ -49,42 +57,6 @@ namespace SMB4LeagueImportTool.Core
 
                     result.LeagueInfos[fileName] = brokenInfo;
                     continue;
-                }
-
-                string rawGuid = string.Empty;
-                string displayName = Path.GetFileNameWithoutExtension(fileName);
-                bool isFranchise = false;
-
-                using (var conn = SqliteConnectionFactory.CreateReadOnly(tempSqlitePath))
-                {
-                    conn.Open();
-
-                    using (var cmd = new SqliteCommand(Smb4SqlQueries.ReadLeagueGuidAndName, conn))
-                    using (var reader = cmd.ExecuteReader())
-                    {
-                        if (reader.Read())
-                        {
-                            if (!reader.IsDBNull(0))
-                                rawGuid = LeagueGuidHelper.NormalizeRawGuidHex(reader.GetString(0));
-
-                            if (!reader.IsDBNull(1))
-                                displayName = reader.GetString(1);
-                        }
-                    }
-
-                    try
-                    {
-                        using var franchiseCmd =
-                            new SqliteCommand(Smb4SqlQueries.DetectFranchiseSave, conn);
-
-                        using var franchiseReader = franchiseCmd.ExecuteReader();
-                        isFranchise = franchiseReader.Read();
-                    }
-                    catch (SqliteException)
-                    {
-                        // Table may not exist in pure league saves; that's fine.
-                        isFranchise = false;
-                    }
                 }
 
                 TryRepairFilenameMismatch(
@@ -117,13 +89,51 @@ namespace SMB4LeagueImportTool.Core
                     SaveFileName = fileName
                 };
 
-                string key = string.IsNullOrEmpty(rawGuid) ? fileName : rawGuid;
-                result.LeagueInfos[key] = info;
+                // When repair is declined, export the matching file rather than a
+                // renamed copy of the same league encountered later in the scan.
+                if (!result.LeagueInfos.ContainsKey(rawGuid) ||
+                    fileName.Equals(LeagueSaveFileNameHelper.GetExpectedFileName(rawGuid), StringComparison.OrdinalIgnoreCase))
+                    result.LeagueInfos[rawGuid] = info;
             }
 
             AppLogger.Info($"Scanned {leagueSaveFiles.Count} league save file(s).");
 
             return result;
+        }
+
+        private static (string RawGuid, string? Name, bool IsFranchise) ReadLeague(string sqlitePath)
+        {
+            string rawGuid = string.Empty;
+            string? name = null;
+
+            using var conn = SqliteConnectionFactory.CreateReadOnly(sqlitePath);
+            conn.Open();
+
+            using (var cmd = new SqliteCommand(Smb4SqlQueries.ReadLeagueGuidAndName, conn))
+            using (var reader = cmd.ExecuteReader())
+            {
+                if (reader.Read())
+                {
+                    if (!reader.IsDBNull(0))
+                        rawGuid = LeagueGuidHelper.NormalizeRawGuidHex(reader.GetString(0));
+
+                    if (!reader.IsDBNull(1))
+                        name = reader.GetString(1);
+                }
+            }
+
+            try
+            {
+                using var franchiseCmd = new SqliteCommand(Smb4SqlQueries.DetectFranchiseSave, conn);
+                using var franchiseReader = franchiseCmd.ExecuteReader();
+
+                return (rawGuid, name, franchiseReader.Read());
+            }
+            catch (SqliteException)
+            {
+                // Table may not exist in pure league saves; that's fine.
+                return (rawGuid, name, false);
+            }
         }
 
         private static void TryRepairFilenameMismatch(
@@ -151,7 +161,8 @@ namespace SMB4LeagueImportTool.Core
                 if (!hasFilenameMismatch)
                     return;
 
-                string newPath = Path.Combine(Path.GetDirectoryName(leagueSavPath)!, newFileName);
+                string folderPath = Path.GetDirectoryName(leagueSavPath)!;
+                string newPath = Path.Combine(folderPath, newFileName);
 
                 var mismatch = new LeagueFilenameMismatchInfo
                 {
@@ -160,19 +171,30 @@ namespace SMB4LeagueImportTool.Core
                     LeagueName = displayName
                 };
 
+                string existingPath = SaveFolderFiles.GetPath(folderPath, newFileName);
+                if (File.Exists(existingPath))
+                    mismatch.BackupName = $"{newFileName}.{DateTime.Now:yyyyMMdd-HHmmss-fff}.bak";
+
                 bool shouldRepair = shouldRepairFilenameMismatch(mismatch);
 
                 if (shouldRepair)
                 {
-                    if (File.Exists(newPath))
+                    string? backup = null;
+                    if (mismatch.BackupName != null)
                     {
-                        string timestamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
-                        string backupPath = newPath + "." + timestamp + ".bak";
-
-                        File.Move(newPath, backupPath);
+                        backup = Path.Combine(folderPath, mismatch.BackupName);
+                        File.Move(existingPath, backup);
                     }
-
-                    File.Move(leagueSavPath, newPath);
+                    try
+                    {
+                        File.Move(leagueSavPath, newPath);
+                    }
+                    catch
+                    {
+                        if (backup != null && !File.Exists(existingPath))
+                            File.Move(backup, existingPath);
+                        throw;
+                    }
 
                     leagueSavPath = newPath;
                     fileName = Path.GetFileName(newPath);

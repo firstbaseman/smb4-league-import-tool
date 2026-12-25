@@ -1,3 +1,4 @@
+using Avalonia;
 using SMB4LeagueImportTool.Core;
 
 namespace SMB4LeagueImportTool
@@ -5,31 +6,40 @@ namespace SMB4LeagueImportTool
     internal static class Program
     {
         [STAThread]
-        static void Main()
+        public static void Main(string[] args)
         {
-            ApplicationConfiguration.Initialize();
-
-            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-            Application.ThreadException += Application_ThreadException;
             AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
 
-            Application.Run(new LeagueImportForm());
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
 
-        private static void Application_ThreadException(
-            object sender,
-            ThreadExceptionEventArgs e)
+        // Also used by the Avalonia previewer, so it must not start anything itself.
+        public static AppBuilder BuildAvaloniaApp()
         {
-            AppLogger.Error("Unhandled UI thread exception.", e.Exception);
+            var builder = AppBuilder.Configure<App>()
+                .UsePlatformDetect()
+                .WithInterFont()
+                .LogToTrace();
 
-            MessageBox.Show(
-                "An unexpected error occurred.\n\n" +
-                "The error was written to the log file. Please check the logs folder for details.\n\n" +
-                e.Exception.Message,
-                "Unexpected Error",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            if (UseSoftwareRendering())
+            {
+                builder = builder
+                    .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })
+                    .With(new X11PlatformOptions { RenderingMode = [X11RenderingMode.Software] });
+            }
+
+            return builder;
         }
+
+        // GPU rendering is unreliable under Wine/Proton, so it is off there by default.
+        // SMB4LIT_SOFTWARE_RENDERING=1 or 0 overrides the choice on any system.
+        private static bool UseSoftwareRendering() =>
+            Environment.GetEnvironmentVariable("SMB4LIT_SOFTWARE_RENDERING") switch
+            {
+                "1" => true,
+                "0" => false,
+                _ => RuntimeEnvironmentInfo.IsProbablyWineOrProton()
+            };
 
         private static void CurrentDomain_UnhandledException(
             object sender,

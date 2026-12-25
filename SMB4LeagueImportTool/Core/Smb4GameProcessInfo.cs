@@ -1,6 +1,6 @@
 ﻿namespace SMB4LeagueImportTool.Core
 {
-    internal sealed class Smb4GameProcessInfo(
+    public sealed class Smb4GameProcessInfo(
         string processName,
         int processId)
     {

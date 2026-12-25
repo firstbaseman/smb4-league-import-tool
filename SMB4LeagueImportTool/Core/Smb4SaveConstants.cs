@@ -8,8 +8,6 @@
 
         public const string MasterSaveFileName = "master.sav";
 
-        public const string LeagueSaveSearchPattern = "league-*.sav";
-
         public const string LeagueFilePrefix = "league-";
 
         public const string SaveFileExtension = ".sav";

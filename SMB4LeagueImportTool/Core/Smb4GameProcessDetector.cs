@@ -6,6 +6,12 @@ namespace SMB4LeagueImportTool.Core
     {
         public static bool TryFindRunningGame(out Smb4GameProcessInfo? processInfo)
         {
+            if (OperatingSystem.IsLinux())
+            {
+                processInfo = LinuxGameProcessFinder.Find();
+                return processInfo is not null;
+            }
+
             processInfo = null;
 
             foreach (var process in Process.GetProcesses())

@@ -16,10 +16,7 @@ namespace SMB4LeagueImportTool.Core
 
             ArgumentNullException.ThrowIfNull(shouldRepairFilenameMismatch);
 
-            string[] leagueSaveFiles = Directory.GetFiles(
-                savesFolderPath,
-                Smb4SaveConstants.LeagueSaveSearchPattern,
-                SearchOption.TopDirectoryOnly);
+            string[] leagueSaveFiles = SaveFolderFiles.GetLeagueSaves(savesFolderPath);
 
             AppLogger.Info($"Detected {leagueSaveFiles.Length} league-*.sav file(s).");
 

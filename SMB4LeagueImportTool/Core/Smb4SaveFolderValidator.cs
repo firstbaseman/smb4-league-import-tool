@@ -20,9 +20,7 @@ namespace SMB4LeagueImportTool.Core
                     "Saves folder not found.");
             }
 
-            string masterSavPath = Path.Combine(
-                savesFolderPath,
-                Smb4SaveConstants.MasterSaveFileName);
+            string masterSavPath = GetMasterSavPath(savesFolderPath);
 
             if (!File.Exists(masterSavPath))
             {
@@ -39,6 +37,6 @@ namespace SMB4LeagueImportTool.Core
             Validate(savesFolderPath).IsValid;
 
         public static string GetMasterSavPath(string savesFolderPath) =>
-            Path.Combine(savesFolderPath, Smb4SaveConstants.MasterSaveFileName);
+            SaveFolderFiles.GetPath(savesFolderPath, Smb4SaveConstants.MasterSaveFileName);
     }
 }
