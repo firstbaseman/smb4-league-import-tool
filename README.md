@@ -54,6 +54,8 @@ Copy the whole saves folder somewhere safe. LIT backs up master.sav when you sav
 
 ### 3. Launch the tool
 
+Extract the [ZIP for your platform](#download) first. You'll find the program and `ReadMe.txt` together in the extracted folder.
+
 On Windows, run:
 
 ```text
@@ -202,9 +204,9 @@ Steam Cloud is useful, but when you are editing save files manually, it can also
 
 LIT has a native Linux build for 64-bit PCs and the Steam Deck. It does not need Wine, Proton or Protontricks, even though SMB4 itself runs through Proton.
 
-1. Choose the `linux-x64` executable.
+1. Download the `linux-x64.zip` package.
 2. On Steam Deck, switch to Desktop Mode.
-3. Run `SMB4LeagueImportTool` from the folder where you saved it.
+3. Extract the ZIP and run `SMB4LeagueImportTool` from the extracted folder.
 
 If it does not start, allow it to run as a program: `chmod +x SMB4LeagueImportTool`, or **Properties > Permissions > Is executable** in the Steam Deck file manager.
 
@@ -300,12 +302,12 @@ When reporting an issue, include:
 
 ## Download
 
-Choose the executable for your platform from the [project releases](https://github.com/firstbaseman/smb4-league-import-tool/releases). Each platform needs only one file.
+Choose your platform's ZIP from the [latest release](https://github.com/firstbaseman/smb4-league-import-tool/releases/latest). Extract it before launching the program. Each ZIP includes a standalone executable and `ReadMe.txt`.
 
-| System | File |
-|---|---|
-| Windows x64 | `SMB4LeagueImportTool.exe` |
-| Linux x64 and Steam Deck | `SMB4LeagueImportTool` |
+| System | ZIP filename ends with | Run after extraction |
+|---|---|---|
+| Windows x64 | `-win-x64.zip` | `SMB4LeagueImportTool.exe` |
+| Linux x64 and Steam Deck | `-linux-x64.zip` | `SMB4LeagueImportTool` |
 
 Both builds carry their own copy of .NET, Avalonia, SQLite and Skia. That's why the executable is big. The app unpacks the native libraries it needs automatically when it starts. You don't need to install .NET.
 
@@ -320,7 +322,7 @@ dotnet run --project SMB4LeagueImportTool
 dotnet test
 ```
 
-Run `./publish.ps1` in PowerShell to build and verify both single-file releases. The script writes one executable each to `publish/win-x64` and `publish/linux-x64`. You can also publish directly with the .NET SDK.
+Run `./publish.ps1` in PowerShell 7 to build both executables and package them with [ReadMe.txt](docs/README.txt). Release ZIPs go in `publish/`. The standalone executables remain in `publish/win-x64` and `publish/linux-x64`. To build just the executables, you can also publish directly with the .NET SDK.
 
 ```sh
 dotnet publish SMB4LeagueImportTool -c Release -r win-x64 --self-contained true -o publish/win-x64

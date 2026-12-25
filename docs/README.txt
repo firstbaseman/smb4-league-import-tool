@@ -14,24 +14,31 @@ that list. That's what the League Import Tool (LIT) does.
 LIT changes the list. It leaves your rosters, uniforms, stats and
 franchise progress alone.
 
-GETTING STARTED
+GETTING STARTED WITH v0.21
 
-Windows x64
-  Run SMB4LeagueImportTool.exe.
+Extract the ZIP before you run the tool. Each download contains this
+ReadMe.txt and one program. You can extract it to any convenient folder
+outside your SMB4 saves. No installer or separate .NET download is needed.
 
-Linux x64 and Steam Deck (experimental)
-  Run SMB4LeagueImportTool in Desktop Mode.
-  If needed, open a terminal in that folder and run
-  chmod +x SMB4LeagueImportTool
+Windows x64 (SMB4-League-Import-Tool-v0.21-win-x64.zip)
+  Right-click the ZIP, choose Extract All, then open the extracted
+  folder and double-click SMB4LeagueImportTool.exe.
 
-Both builds include .NET. The executable is big because the stuff that
-used to sit next to it now travels with it. It unpacks the native
-libraries automatically. You can move the program by itself.
+Linux x64 and Steam Deck (SMB4-League-Import-Tool-v0.21-linux-x64.zip)
+  On Steam Deck, switch to Desktop Mode. Extract the ZIP and launch
+  SMB4LeagueImportTool. This experimental Linux build runs natively,
+  even if you play SMB4 through Proton. If the file won't launch, open
+  a terminal in the extracted folder and run these two commands.
+
+    chmod +x SMB4LeagueImportTool
+    ./SMB4LeagueImportTool
 
 BEFORE YOU TOUCH YOUR SAVES
 
 Close SMB4 completely. Sitting at the main menu still counts.
 Let Steam finish syncing. Copy your whole saves folder somewhere safe.
+Steam Cloud can overwrite local changes. If you temporarily disable it,
+verify your leagues in the game before turning it back on.
 
 LIT backs up master.sav. That's one file. If you overwrite a franchise
 you've spent six seasons building, that backup won't bring it back.
@@ -50,32 +57,49 @@ HOW TO REGISTER A LEAGUE
    ~/.local/share/Steam/steamapps/compatdata/1487210/pfx/drive_c/users/steamuser/AppData/Local/Metalhead/Super Mega Baseball 4/<SteamID64>
 
    Look for your Steam account number in place of <SteamID64>.
+   On Linux, Ctrl+H usually reveals hidden folders such as .local.
    If you're importing a league, put its league-*.sav file alongside
    master.sav. Stop if you're asked to replace an existing file.
 
 2. Click Change folder… and choose that folder.
 3. Click Load saves.
-4. Find your league and check Registered. Say five entries were checked
-   when you started. If you add one league, you should now have six.
-5. Click Review changes. Check the before and after counts. If they look
-   right, click Yes. Wait for the status bar to confirm the save and
-   the timestamped master.sav backup.
-6. Close LIT, launch SMB4 and look for your league.
+4. Search by name, type, GUID or filename. Select a row to compare the
+   full GUID with the actual filename in Details. Check Registered to
+   add the league. Uncheck it to hide the league without deleting it.
+5. Open Pending changes to see all your edits, including ones hidden
+   by a filter. Clear the search first. Use Undo change for one row
+   or Discard all to start over.
+6. Click Review changes. Check the target master.sav, names and counts.
+   If everything looks right, click Yes. Wait for the status bar to
+   confirm the save and the timestamped master.sav backup.
+7. Close LIT, launch SMB4 and look for your league.
 
-Changed your mind? Uncheck Registered and save again. The league drops
-off the list. The save stays on disk.
+EXPORTING A SAVE
 
-To share a save, select its row and click Export save. Pick a new
-destination. Never overwrite master.sav with an exported league.
+Select a row and click Export save. Pick a new destination outside your
+saves folder. Share the exported .sav file. The original stays in place.
+Never overwrite master.sav with an exported league.
 
-If a filename doesn't match the ID inside the save, LIT asks before it
-repairs the name. If a save is missing, check the folder and your backup
-before changing the list. Open Logs shows you what happened.
+FILENAME REPAIR AND TROUBLESHOOTING
+
+If the filename doesn't match the GUID inside the save, review the
+proposed renames before approving them. Choose No if you're unsure.
+
+Missing save? Check that the matching league-*.sav file is beside
+master.sav. Look in your backup before changing the registration list.
+
+Changes disappeared? Check the selected Steam account and folder, then
+check whether Steam Cloud restored an older copy.
+
+To report a problem, open the three-dot menu and choose Open logs.
+Include your operating system, the steps you took, whether Steam Cloud
+was enabled and relevant log lines. Remove private paths before posting.
 
 WHAT CHANGED FROM 0.20 TO 0.21A?
 
-- The Windows Forms interface was rebuilt in Avalonia. Same registration checkboxes,
-  with light and dark themes that follow your system.
+- The interface was rebuilt in Avalonia for Windows and Linux. The
+  familiar registration checkboxes remain. Light and dark themes
+  follow your system. GUIDs and filenames use Cascadia Mono in Details.
 - Search by name or GUID, filter pending changes, undo individual edits
   and review the full list before saving to master.sav.
 - Windows and native Linux x64 each get a single executable. No separate
