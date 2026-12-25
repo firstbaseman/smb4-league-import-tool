@@ -423,6 +423,24 @@ namespace SMB4LeagueImportTool.Tests
             Assert.True(Find<TableView>("LeaguesTable").Bounds.Width > 700);
         }
 
+        [AvaloniaFact]
+        public async Task Identifiers_use_embedded_Cascadia_Mono_while_names_use_Inter()
+        {
+            await OpenAndLoadAsync();
+            _vm.Search = "Beta";
+            Dispatcher.UIThread.RunJobs();
+            var row = RowControl(CustomB).GetVisualDescendants().OfType<TrimmedTextBlock>().ToArray();
+            Assert.Equal("Inter", new Avalonia.Media.Typeface(row[0].FontFamily).GlyphTypeface.FamilyName);
+            var details = _window.GetVisualDescendants().OfType<SelectableTextBlock>().ToArray();
+            Assert.Equal(2, details.Length);
+            foreach (var field in details.Cast<TextBlock>().Append(row[1]))
+            {
+                Assert.Contains("avares://", field.FontFamily.ToString());
+                Assert.Equal("Cascadia Mono", new Avalonia.Media.Typeface(field.FontFamily).GlyphTypeface.FamilyName);
+                Assert.Equal(12, field.FontSize);
+            }
+        }
+
         private static void Save(Window window, string name)
         {
             using var frame = window.CaptureRenderedFrame();

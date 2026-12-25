@@ -35,6 +35,9 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets/icons/app.ico" />
+    <!-- Microsoft Cascadia v2407.24, SIL Open Font License 1.1 -->
+    <AvaloniaResource Include="Assets/fonts/CascadiaMono-Regular.ttf" />
+    <AvaloniaResource Include="Assets/fonts/LICENSE.txt" />
   </ItemGroup>
 
   <ItemGroup>

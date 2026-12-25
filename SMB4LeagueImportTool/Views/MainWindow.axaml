@@ -64,7 +64,15 @@
     </Style>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
+    <Style Selector=":is(TextBlock).identifier">
+      <Setter Property="FontFamily" Value="avares://SMB4LeagueImportTool/Assets/fonts#Cascadia Mono"/>
       <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="TextBlock.columnTitle">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style Selector="Border.rule">
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
@@ -91,7 +99,8 @@
       <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}"/>
     </Style>
     <Style Selector="TabStripItem">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Padding" Value="10,10"/>
     </Style>
   </Window.Styles>
@@ -100,7 +109,7 @@
     <StackPanel Margin="24,16,24,16" Spacing="4">
       <Grid ColumnDefinitions="Auto,*">
         <StackPanel Spacing="4">
-          <TextBlock Text="SMB4 League Import Tool" FontSize="27" FontWeight="SemiBold"/>
+          <TextBlock Text="SMB4 League Import Tool" FontSize="26" FontWeight="SemiBold"/>
           <TextBlock Text="For Importing and Exporting League Saves" Foreground="{DynamicResource SecondaryBrush}"/>
         </StackPanel>
         <Button Grid.Column="1" Name="AboutButton" Content="About This Tool"
@@ -176,7 +185,7 @@
               <TableViewColumn.Header>
                 <Button Name="RegisteredHeader" Classes="header" Command="{Binding SortByRegisteredCommand}">
                   <StackPanel Classes="inline" Spacing="3">
-                    <TextBlock Text="Registered" FontSize="12"/>
+                    <TextBlock Text="Registered" Classes="columnTitle"/>
                     <Path Width="8" Height="5" Stretch="Uniform" VerticalAlignment="Center"
                           Fill="{Binding $parent[Button].Foreground}"
                           Data="{Binding IsSortedAscending, Converter={x:Static views:MainWindow.SortGlyph}}"/>
@@ -194,7 +203,7 @@
               <TableViewColumn.Header>
                 <Button Name="NameHeader" Classes="header" Command="{Binding SortByNameCommand}">
                   <StackPanel Classes="inline">
-                    <TextBlock Text="Name" FontSize="13"/>
+                    <TextBlock Text="Name" Classes="columnTitle"/>
                     <Path Width="8" Height="5" Stretch="Uniform" VerticalAlignment="Center"
                           Fill="{Binding $parent[Button].Foreground}"
                           Data="{Binding NameAscending, Converter={x:Static views:MainWindow.SortGlyph}}"/>
@@ -206,19 +215,21 @@
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <PathIcon Foreground="{DynamicResource SecondaryBrush}" Data="M2 0H12L18 6V22H2Z M3.5 1.5V20.5H16.5V7H11V1.5Z M5 11H15V12H5Z M5 15H15V16H5Z"/>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                      <views:TrimmedTextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                      <views:TrimmedTextBlock Classes="muted" Text="{Binding DisplayGuid}" FontSize="12"/>
+                      <views:TrimmedTextBlock Text="{Binding Name}" FontWeight="Medium"/>
+                      <views:TrimmedTextBlock Classes="muted identifier" Text="{Binding DisplayGuid}"/>
                     </StackPanel>
                   </Grid>
                 </DataTemplate>
               </TableViewColumn.CellTemplate>
             </TableViewColumn>
-            <TableViewColumn Header="Type" Width="92">
+            <TableViewColumn Width="92">
+              <TableViewColumn.Header><TextBlock Classes="columnTitle" Text="Type"/></TableViewColumn.Header>
               <TableViewColumn.CellTemplate>
                 <DataTemplate x:DataType="vm:LeagueGridRow"><TextBlock Text="{Binding TypeText}" FontSize="13"/></DataTemplate>
               </TableViewColumn.CellTemplate>
             </TableViewColumn>
-            <TableViewColumn Header="Status" Width="142">
+            <TableViewColumn Width="142">
+              <TableViewColumn.Header><TextBlock Classes="columnTitle" Text="Status"/></TableViewColumn.Header>
               <TableViewColumn.CellTemplate>
                 <DataTemplate x:DataType="vm:LeagueGridRow">
                   <StackPanel Classes="inline" Spacing="6" ToolTip.Tip="{Binding Guidance}">
@@ -255,7 +266,7 @@
                           <PathIcon Width="22" Height="26" Foreground="{DynamicResource BrandBrush}" Data="M2 0H12L18 6V22H2Z M3.5 1.5V20.5H16.5V7H11V1.5Z M5 11H15V12H5Z M5 15H15V16H5Z"/>
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="19"/>
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="20"/>
                           <TextBlock Classes="muted" Text="{Binding Description}"/>
                         </StackPanel>
                       </Grid>
@@ -270,9 +281,9 @@
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Classes="muted" Text="Save identifier (GUID)"/>
-                      <SelectableTextBlock Text="{Binding DisplayGuid}" TextWrapping="Wrap" FontSize="13"/>
+                      <SelectableTextBlock Classes="identifier" Text="{Binding DisplayGuid}" TextWrapping="Wrap"/>
                       <TextBlock Classes="muted" Text="File name" Margin="0,6,0,0"/>
-                      <SelectableTextBlock Text="{Binding Model.Info.SaveFileName}" IsVisible="{Binding !Missing}" TextWrapping="Wrap" FontSize="13"/>
+                      <SelectableTextBlock Classes="identifier" Text="{Binding Model.Info.SaveFileName}" IsVisible="{Binding !Missing}" TextWrapping="Wrap"/>
                       <TextBlock Text="File missing" Classes="warning" IsVisible="{Binding Missing}"/>
                       <TextBlock Text="{Binding Guidance}" Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
