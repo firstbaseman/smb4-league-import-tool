@@ -1,5 +1,5 @@
 SUPER MEGA BASEBALL 4 LEAGUE IMPORT TOOL
-Avalonia | Version 0.21A (December 25, 2026)
+Avalonia | Version 0.21A (December 24, 2026)
 Developed by Ari
 
 WHERE'S MY LEAGUE?
@@ -43,7 +43,8 @@ verify your leagues in the game before turning it back on.
 LIT backs up master.sav. That's one file. If you overwrite a franchise
 you've spent six seasons building, that backup won't bring it back.
 
-The Linux build hasn't been tested on Linux or a Steam Deck yet. Use a
+Loading, registration and backups worked with sample saves in Ubuntu
+under WSL. I haven't tested this on a Steam Deck yet. Use a
 copy of your saves. Don't rely on LIT to catch SMB4 running under Proton.
 
 HOW TO REGISTER A LEAGUE
@@ -61,29 +62,26 @@ HOW TO REGISTER A LEAGUE
    If you're importing a league, put its league-*.sav file alongside
    master.sav. Stop if you're asked to replace an existing file.
 
-2. Click Change folder… and choose that folder.
-3. Click Load saves.
-4. Search by name, type, GUID or filename. Select a row to compare the
-   full GUID with the actual filename in Details. Check Registered to
-   add the league. Uncheck it to hide the league without deleting it.
-5. Open Pending changes to see all your edits, including ones hidden
-   by a filter. Clear the search first. Use Undo change for one row
-   or Discard all to start over.
-6. Click Review changes. Check the target master.sav, names and counts.
-   If everything looks right, click Yes. Wait for the status bar to
-   confirm the save and the timestamped master.sav backup.
-7. Close LIT, launch SMB4 and look for your league.
+2. Click Choose saves folder and choose that folder. LIT loads it
+   automatically and remembers it next time.
+3. Search by name, type, GUID or filename. Check Registered next to
+   your league. Unchecking a league leaves the file on disk.
+4. Open Pending changes to see every edit. Go back to All saves and
+   your search is still there. Use Undo for one row or Discard all.
+5. Click Review changes. Check the names and counts. If they look
+   right, click Save changes. Wait for the backup confirmation.
+6. Close LIT, launch SMB4 and look for your league.
 
 EXPORTING A SAVE
 
-Select a row and click Export save. Pick a new destination outside your
-saves folder. Share the exported .sav file. The original stays in place.
-Never overwrite master.sav with an exported league.
+Select a row. Open Details if the panel is closed. Click File actions,
+then Export selected save. Choose a new destination. LIT blocks exports
+to master.sav. Other files can still be replaced.
 
 FILENAME REPAIR AND TROUBLESHOOTING
 
 If the filename doesn't match the GUID inside the save, review the
-proposed renames before approving them. Choose No if you're unsure.
+proposed renames before approving them. Choose Skip repair if you're unsure.
 
 Missing save? Check that the matching league-*.sav file is beside
 master.sav. Look in your backup before changing the registration list.
@@ -91,7 +89,7 @@ master.sav. Look in your backup before changing the registration list.
 Changes disappeared? Check the selected Steam account and folder, then
 check whether Steam Cloud restored an older copy.
 
-To report a problem, open the three-dot menu and choose Open logs.
+To report a problem, click Menu and choose Open logs.
 Include your operating system, the steps you took, whether Steam Cloud
 was enabled and relevant log lines. Remove private paths before posting.
 

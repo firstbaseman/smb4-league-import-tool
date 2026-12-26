@@ -38,7 +38,7 @@ namespace SMB4LeagueImportTool.Tests
             folder.AddLeague(Default2, "Creator's League");
             folder.AddLeague(Default3, "Legends League");
             folder.AddLeague(CustomA, "Alpha League");
-            folder.AddLeague(CustomB, "Beta League");
+            folder.AddLeague(CustomB, "Beta League", includeStructure: true);
             folder.AddLeague(FranchiseC, "Gamma Franchise", franchise: true);
             folder.AddLeague(FranchiseD, "Delta Franchise", franchise: true);
             folder.WriteMaster(Default1, Default2, Default3, CustomA, FranchiseC);
@@ -50,7 +50,8 @@ namespace SMB4LeagueImportTool.Tests
             string rawGuid,
             string name,
             bool franchise = false,
-            string? fileName = null)
+            string? fileName = null,
+            bool includeStructure = false)
         {
             string path = PathOf(fileName ?? FileNameFor(rawGuid));
 
@@ -62,6 +63,20 @@ namespace SMB4LeagueImportTool.Tests
                     "INSERT INTO t_Leagues VALUES (@guid, @name)",
                     ("@guid", Convert.FromHexString(rawGuid)),
                     ("@name", name));
+
+                if (includeStructure)
+                {
+                    Execute(conn, """
+                        CREATE TABLE t_conferences (GUID INTEGER, leagueGUID BLOB);
+                        CREATE TABLE t_divisions (GUID INTEGER, conferenceGUID INTEGER);
+                        CREATE TABLE t_division_teams (divisionGUID INTEGER, teamGUID INTEGER);
+                        INSERT INTO t_conferences VALUES (1, @guid), (2, @guid), (3, randomblob(16));
+                        INSERT INTO t_divisions VALUES (1,1), (2,1), (3,2), (4,2), (5,3);
+                        WITH RECURSIVE teams(id) AS (VALUES(1) UNION ALL SELECT id+1 FROM teams WHERE id < 20)
+                        INSERT INTO t_division_teams SELECT 1 + (id-1)/5, id FROM teams;
+                        INSERT INTO t_division_teams VALUES (1,1), (5,21);
+                        """, ("@guid", Convert.FromHexString(rawGuid)));
+                }
 
                 if (franchise)
                 {

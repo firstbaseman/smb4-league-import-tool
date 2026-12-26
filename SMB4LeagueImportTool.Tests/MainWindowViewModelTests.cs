@@ -31,7 +31,6 @@ namespace SMB4LeagueImportTool.Tests
         private async Task SelectAndLoadAsync()
         {
             await Run(_vm.SelectSavesFolderCommand);
-            await Run(_vm.LoadCommand);
         }
 
         private LeagueGridRow Row(string rawGuid) =>
@@ -64,19 +63,16 @@ namespace SMB4LeagueImportTool.Tests
         }
 
         [Fact]
-        public async Task Startup_restores_the_last_folder_without_loading()
+        public async Task Startup_loads_the_last_valid_folder()
         {
             _settings.LastSavesFolder = _folder.Root;
 
             await _vm.InitializeAsync();
 
             Assert.Equal(_folder.Root, _vm.SavesFolderText);
-            Assert.Equal(
-                "Previous Folder Loaded. Click on \"Load saves\" to get started.",
-                _vm.StatusText);
-            Assert.Empty(_vm.Rows);
+            Assert.NotEmpty(_vm.Rows);
             Assert.Equal(0, _settings.SaveCount);
-            AssertButtons(load: true, save: false, export: false);
+            AssertButtons(load: true, save: false, export: true);
         }
 
         [Theory]
@@ -99,10 +95,8 @@ namespace SMB4LeagueImportTool.Tests
 
             Assert.Equal(_folder.Root, _settings.LastSavesFolder);
             Assert.Equal(_folder.Root, _vm.SavesFolderText);
-            Assert.Equal(
-                "Saves folder selected. Click on \"Load saves\" to get started.",
-                _vm.StatusText);
-            AssertButtons(load: true, save: false, export: false);
+            Assert.NotEmpty(_vm.Rows);
+            AssertButtons(load: true, save: false, export: true);
         }
 
         [Fact]
@@ -152,7 +146,7 @@ namespace SMB4LeagueImportTool.Tests
             Assert.Equal(7, _vm.Rows.Count);
             Assert.Same(_vm.Rows[0], _vm.SelectedRow);
             Assert.Equal(
-                "All defaults loaded, 2 custom league(s) found, 2 franchise(s) found.",
+                "Loaded 7 of 7 saves.",
                 _vm.StatusText);
             Assert.Empty(_dialogs.Shown);
             Assert.False(_vm.IsBusy);
@@ -211,11 +205,9 @@ namespace SMB4LeagueImportTool.Tests
         public async Task Rows_of_another_folder_or_a_failed_load_do_not_stay_visible()
         {
             await SelectAndLoadAsync();
+            var previous = _vm.SelectedRow;
             await Run(_vm.SelectSavesFolderCommand);
-            Assert.Empty(_vm.Rows);
-            Assert.Null(_vm.SelectedRow);
-
-            await Run(_vm.LoadCommand);
+            Assert.NotSame(previous, _vm.SelectedRow);
             Assert.NotEmpty(_vm.Rows);
 
             _folder.AddNonDatabaseSave("master.sav");
@@ -275,10 +267,9 @@ namespace SMB4LeagueImportTool.Tests
         {
             var dialogOpen = new TaskCompletionSource();
             _folder.AddLeague(MissingE, "Echo", fileName: "league-1.sav");
-            await Run(_vm.SelectSavesFolderCommand);
             _dialogs.Gate = dialogOpen.Task;
 
-            Task load = Run(_vm.LoadCommand);
+            Task load = Run(_vm.SelectSavesFolderCommand);
 
             Assert.True(_vm.IsBusy);
             Assert.Equal("Loading leagues and franchises…", _vm.StatusText);
@@ -355,8 +346,8 @@ namespace SMB4LeagueImportTool.Tests
 
             var confirm = Assert.Single(_dialogs.Shown);
             Assert.Equal("Confirm Save Changes", confirm.Title);
-            Assert.Contains("Franchises Before: 5\n", confirm.Text);
-            Assert.Contains("Franchises After:  6\n", confirm.Text);
+            Assert.Contains("Registered saves: 5 → 6", confirm.Text);
+            Assert.Contains(_folder.MasterPath, confirm.Details);
             Assert.Equal(
                 new[] { Default1, Default2, Default3, FranchiseC, CustomB, FranchiseD }.Select(g => g + ":0"),
                 _folder.ReadMasterRows());
@@ -368,6 +359,25 @@ namespace SMB4LeagueImportTool.Tests
             // The saved state is the new baseline.
             Row(CustomA).IsRegistered = true;
             AssertButtons(load: true, save: true, export: true);
+        }
+
+        [Fact]
+        public async Task Saving_from_a_filtered_list_keeps_hidden_edits_and_load_order()
+        {
+            await SelectAndLoadAsync();
+            Row(CustomA).IsRegistered = false;
+            Row(CustomB).IsRegistered = true;
+            _vm.SortByNameCommand.Execute(null);
+            _vm.Search = "Beta";
+            Assert.Same(Row(CustomB), Assert.Single(_vm.VisibleRows));
+
+            await Run(_vm.SaveCommand);
+
+            Assert.Equal(
+                new[] { Default1, Default2, Default3, FranchiseC, CustomB }.Select(g => g + ":0"),
+                _folder.ReadMasterRows());
+            Assert.False(_vm.HasUnsavedChanges);
+            Assert.DoesNotContain(_vm.Rows, row => row.Changed);
         }
 
         [Fact]
@@ -442,6 +452,20 @@ namespace SMB4LeagueImportTool.Tests
         // -------------------- running game --------------------
 
         [Fact]
+        public async Task Auto_load_waits_for_the_game_to_close_and_allows_retry()
+        {
+            _system.RunningGame = new Smb4GameProcessInfo("supermegabaseball", 42);
+            await Run(_vm.SelectSavesFolderCommand);
+            Assert.Empty(_vm.Rows);
+            Assert.Contains("Retry loading", _vm.StatusText);
+            Assert.True(_vm.LoadCommand.CanExecute(null));
+
+            _system.RunningGame = null;
+            await Run(_vm.LoadCommand);
+            Assert.NotEmpty(_vm.Rows);
+        }
+
+        [Fact]
         public async Task Running_game_blocks_load_save_and_export()
         {
             await SelectAndLoadAsync();
@@ -466,6 +490,58 @@ namespace SMB4LeagueImportTool.Tests
         // -------------------- exporting --------------------
 
         [Fact]
+        public async Task Export_leaves_destination_untouched_if_game_starts_in_the_picker()
+        {
+            await SelectAndLoadAsync();
+            _vm.SelectedRow = Row(CustomB);
+            _picker.ExportPath = _folder.PathOf("shared.sav");
+            File.WriteAllText(_picker.ExportPath, "original");
+            _picker.OnPickingExportPath = () =>
+                _system.RunningGame = new Smb4GameProcessInfo("supermegabaseball", 42);
+
+            await Run(_vm.ExportCommand);
+
+            Assert.Equal("original", File.ReadAllText(_picker.ExportPath));
+            Assert.Equal(["Super Mega Baseball 4 Is Running"], _dialogs.Titles);
+        }
+
+        [Fact]
+        public async Task Export_refuses_the_active_master_and_explains_why()
+        {
+            await SelectAndLoadAsync();
+            _vm.SelectedRow = Row(CustomB);
+            _picker.ExportPath = _folder.MasterPath;
+            var original = File.ReadAllBytes(_folder.MasterPath);
+
+            await Run(_vm.ExportCommand);
+
+            Assert.Equal(original, File.ReadAllBytes(_folder.MasterPath));
+            Assert.Contains("master.sav", Assert.Single(_dialogs.Shown).Text);
+        }
+
+        [Fact]
+        public async Task Duplicate_registrations_count_once_from_load_through_save()
+        {
+            _folder.WriteMaster(Default1, CustomA, Default1, FranchiseC, CustomA);
+            var original = File.ReadAllBytes(_folder.MasterPath);
+            await SelectAndLoadAsync();
+
+            Assert.Equal(3, _vm.Rows.Count(row => row.IsRegistered));
+            Assert.Contains("3 currently registered", _vm.Totals);
+            Assert.False(_vm.HasUnsavedChanges);
+            Assert.Equal(original, File.ReadAllBytes(_folder.MasterPath));
+
+            Row(CustomB).IsRegistered = true;
+            await Run(_vm.SaveCommand);
+
+            var review = Assert.Single(_dialogs.Shown);
+            Assert.Contains("Registered saves: 3 → 4", review.Text);
+            Assert.Contains("4 currently registered", _vm.Totals);
+            Assert.Equal(new[] { Default1, CustomA, FranchiseC, CustomB }.Select(g => g + ":0"),
+                _folder.ReadMasterRows());
+        }
+
+        [Fact]
         public async Task Export_copies_the_selected_row()
         {
             using var target = new SaveFolder();
@@ -479,7 +555,7 @@ namespace SMB4LeagueImportTool.Tests
             Assert.Equal(
                 File.ReadAllBytes(_folder.PathOf(FileNameFor(FranchiseD))),
                 File.ReadAllBytes(_picker.ExportPath));
-            Assert.Equal("Exported Delta Franchise to shared.sav.", _vm.StatusText);
+            Assert.Equal("Exported Delta Franchise to shared.sav.", _vm.Notice);
             Assert.Empty(_dialogs.Shown);
         }
 
@@ -522,8 +598,8 @@ namespace SMB4LeagueImportTool.Tests
             _dialogs.AnswerNo.Add("Confirm Save Changes");
             await Run(_vm.SaveCommand);
             var review = Assert.Single(_dialogs.Shown);
-            Assert.Contains("Will unregister: Alpha League", review.Text);
-            Assert.Contains("Will register: Beta League", review.Text);
+            Assert.Contains("Pending removal: Alpha League", review.Text);
+            Assert.Contains("Pending registration: Beta League", review.Text);
             await Run(_vm.DiscardCommand);
             Assert.True(Row(CustomA).IsRegistered);
             Assert.False(Row(CustomB).IsRegistered);
@@ -580,7 +656,7 @@ namespace SMB4LeagueImportTool.Tests
             else
                 await Run(action.StartsWith("reload") ? _vm.LoadCommand : _vm.SelectSavesFolderCommand);
 
-            Assert.Contains($"before you {action}.", Assert.Single(_dialogs.Shown).Text);
+            Assert.Contains($"if you {action}.", Assert.Single(_dialogs.Shown).Text);
             Assert.True(Row(CustomB).IsRegistered);
             AssertButtons(load: true, save: true, export: true);
         }

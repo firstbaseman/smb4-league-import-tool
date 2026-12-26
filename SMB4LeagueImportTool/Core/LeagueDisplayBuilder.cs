@@ -15,122 +15,73 @@ namespace SMB4LeagueImportTool.Core
             ArgumentNullException.ThrowIfNull(leagueInfos);
             ArgumentNullException.ThrowIfNull(registeredGuids);
 
-            var allRows = new List<LeagueRowViewModel>();
-            var registeredGuidSet = new HashSet<string>(
-                registeredGuids,
-                StringComparer.OrdinalIgnoreCase);
+            var rows = new List<LeagueRowViewModel>();
+            var registered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // 1. Registered GUIDs in order from master.sav.
-            foreach (var rawGuid in registeredGuids)
+            foreach (string guid in registeredGuids)
             {
-                if (!leagueInfos.TryGetValue(rawGuid, out var info))
-                {
-                    // master.sav references a GUID that has no matching league-*.sav file.
-                    bool isDefaultMissingLeague = LeagueGuidHelper.IsDefaultLeagueGuidRaw(rawGuid);
-
-                    info = new LeagueRowInfo
-                    {
-                        RawGuidHex = rawGuid,
-                        DisplayGuid = LeagueGuidHelper.ToDisplayGuid(rawGuid),
-                        Name = isDefaultMissingLeague
-                            ? "(Default league – save file missing)"
-                            : "(Missing save file)",
-                        Kind = isDefaultMissingLeague
-                            ? LeagueKind.Default
-                            : LeagueKind.Custom,
-                        SaveFileName = string.Empty
-                    };
-                }
-
-                allRows.Add(new LeagueRowViewModel(info, isRegistered: true));
-            }
-
-            // 2. Unregistered league-*.sav files.
-            foreach (var kvp in leagueInfos)
-            {
-                string key = kvp.Key;
-
-                bool isRegistered =
-                    key.Length == 32 &&
-                    registeredGuidSet.Contains(key);
-
-                if (isRegistered)
+                // Only the first occurrence in master.sav determines the row's position.
+                if (!registered.Add(guid))
                     continue;
 
-                var info = kvp.Value;
-                allRows.Add(new LeagueRowViewModel(info, isRegistered: false));
+                if (!leagueInfos.TryGetValue(guid, out var info))
+                    info = MissingSave(guid);
+
+                rows.Add(new LeagueRowViewModel(info, isRegistered: true));
             }
 
-            var registeredDefaults = new List<LeagueRowViewModel>();
-            var registeredCustoms = new List<LeagueRowViewModel>();
-            var registeredFranchises = new List<LeagueRowViewModel>();
-            var unregisteredCustoms = new List<LeagueRowViewModel>();
-            var unregisteredFranchises = new List<LeagueRowViewModel>();
-            var others = new List<LeagueRowViewModel>();
-
-            foreach (var row in allRows)
+            // Unreadable saves are keyed by filename instead of a 32-character GUID.
+            foreach (var (key, info) in leagueInfos)
             {
-                bool isDefault = row.IsDefaultLeague;
-                bool isCustom = row.IsCustomLeague;
-                bool isFranchise = row.IsFranchise;
+                if (key.Length == 32 && registered.Contains(key))
+                    continue;
 
-                if (row.IsRegistered)
-                {
-                    if (isDefault)
-                        registeredDefaults.Add(row);
-                    else if (isCustom)
-                        registeredCustoms.Add(row);
-                    else if (isFranchise)
-                        registeredFranchises.Add(row);
-                    else
-                        others.Add(row);
-                }
-                else
-                {
-                    if (isCustom)
-                        unregisteredCustoms.Add(row);
-                    else if (isFranchise)
-                        unregisteredFranchises.Add(row);
-                    else
-                        others.Add(row);
-                }
+                rows.Add(new LeagueRowViewModel(info, isRegistered: false));
             }
 
             var result = new LeagueDisplayBuildResult
             {
-                DefaultCount = registeredDefaults.Count,
-
-                CustomCount =
-                    registeredCustoms.Count +
-                    unregisteredCustoms.Count,
-
-                FranchiseCount =
-                    registeredFranchises.Count +
-                    unregisteredFranchises.Count,
-
-                InitialRegisteredCount =
-                    registeredDefaults.Count +
-                    registeredCustoms.Count +
-                    registeredFranchises.Count
+                DefaultCount = rows.Count(row => row.IsRegistered && row.IsDefaultLeague),
+                CustomCount = rows.Count(row => row.IsCustomLeague),
+                FranchiseCount = rows.Count(row => row.IsFranchise),
+                InitialRegisteredCount = rows.Count(IsRegisteredLeague)
             };
 
-            foreach (var rawGuid in registeredDefaults
-                         .Concat(registeredCustoms)
-                         .Concat(registeredFranchises)
-                         .Select(row => row.Info.RawGuidHex)
-                         .Where(g => !string.IsNullOrWhiteSpace(g)))
+            // OrderBy is stable. Keep master.sav order within each registered group.
+            foreach (var row in rows.OrderBy(DisplayOrder))
             {
-                result.InitialRegisteredGuids.Add(rawGuid);
+                result.RowsInDisplayOrder.Add(row);
+                if (IsRegisteredLeague(row) && row.HasValidGuid)
+                    result.InitialRegisteredGuids.Add(row.Info.RawGuidHex);
             }
 
-            result.RowsInDisplayOrder.AddRange(registeredDefaults);
-            result.RowsInDisplayOrder.AddRange(registeredCustoms);
-            result.RowsInDisplayOrder.AddRange(registeredFranchises);
-            result.RowsInDisplayOrder.AddRange(unregisteredCustoms);
-            result.RowsInDisplayOrder.AddRange(unregisteredFranchises);
-            result.RowsInDisplayOrder.AddRange(others);
-
             return result;
+        }
+
+        private static bool IsRegisteredLeague(LeagueRowViewModel row) =>
+            row.IsRegistered && (row.IsDefaultLeague || row.IsCustomLeague || row.IsFranchise);
+
+        private static int DisplayOrder(LeagueRowViewModel row) =>
+            (row.IsRegistered, row.Info.Kind) switch
+            {
+                (true, LeagueKind.Default) => 0,
+                (true, LeagueKind.Custom) => 1,
+                (true, LeagueKind.Franchise) => 2,
+                (false, LeagueKind.Custom) => 3,
+                (false, LeagueKind.Franchise) => 4,
+                _ => 5
+            };
+
+        private static LeagueRowInfo MissingSave(string guid)
+        {
+            bool isDefault = LeagueGuidHelper.IsDefaultLeagueGuidRaw(guid);
+            return new LeagueRowInfo
+            {
+                RawGuidHex = guid,
+                DisplayGuid = LeagueGuidHelper.ToDisplayGuid(guid),
+                Name = isDefault ? "(Default league – save file missing)" : "(Missing save file)",
+                Kind = isDefault ? LeagueKind.Default : LeagueKind.Custom
+            };
         }
     }
 }

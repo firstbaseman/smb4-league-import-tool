@@ -41,6 +41,19 @@ namespace SMB4LeagueImportTool.Tests
         }
 
         [Fact]
+        public void Details_count_distinct_memberships_only_in_the_selected_league()
+        {
+            using var folder = SaveFolder.CreateTypical();
+            folder.AddLeague(MissingE, "Playoffs", franchise: true, includeStructure: true);
+            var rows = Load(folder).DisplayBuild!.RowsInDisplayOrder;
+            LeagueStructure? Structure(string guid) => rows.Single(row => row.Info.RawGuidHex == guid).Info.Structure;
+
+            Assert.Equal(new LeagueStructure(20, 4, 2), Structure(CustomB));
+            Assert.Equal(new LeagueStructure(20, 4, 2), Structure(MissingE));
+            Assert.Null(Structure(CustomA));
+        }
+
+        [Fact]
         public void Row_details_come_from_the_save()
         {
             using var folder = SaveFolder.CreateTypical();

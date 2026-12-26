@@ -83,6 +83,36 @@ namespace SMB4LeagueImportTool.Tests
             Assert.True(Smb4SaveFolderValidator.IsValid(folder.Root));
         }
 
+        [Theory]
+        [InlineData("master.sav")]
+        [InlineData("MASTER.SAV")]
+        [InlineData("Master.Sav. ")]
+        public void Export_rejects_master_names_even_in_another_folder(string name)
+        {
+            using var folder = SaveFolder.CreateTypical();
+            using var target = SaveFolder.CreateTypical();
+            var original = File.ReadAllBytes(target.MasterPath);
+            var info = new LeagueRowInfo { SaveFileName = FileNameFor(CustomA) };
+
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                LeagueSaveExporter.Export(folder.Root, info, target.PathOf(name)));
+
+            Assert.Contains("master.sav", error.Message);
+            Assert.Equal(original, File.ReadAllBytes(target.MasterPath));
+        }
+
+        [Fact]
+        public void Plan_counts_each_normalized_guid_once_in_first_seen_order()
+        {
+            var plan = LeagueRegistrationChangePlanner.BuildPlan(
+                [(Row(CustomB), true), (Row(CustomA), true), (Row(CustomB.ToLowerInvariant()), true)],
+                new HashSet<string> { CustomA, CustomB });
+
+            Assert.Equal([CustomB, CustomA], plan.NewRegisteredGuids);
+            Assert.Equal(2, plan.NewRegisteredCount);
+            Assert.False(plan.HasChanges);
+        }
+
         [Fact]
         public void Export_copies_the_save()
         {
@@ -90,6 +120,7 @@ namespace SMB4LeagueImportTool.Tests
             using var target = new SaveFolder();
             var info = new LeagueRowInfo { Name = "Alpha", SaveFileName = FileNameFor(CustomA) };
 
+            File.WriteAllText(target.PathOf("out.sav"), "previous export");
             LeagueSaveExporter.Export(folder.Root, info, target.PathOf("out.sav"));
 
             Assert.Equal(

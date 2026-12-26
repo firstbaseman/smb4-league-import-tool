@@ -9,8 +9,8 @@ using SMB4LeagueImportTool.Services;
 namespace SMB4LeagueImportTool.Views
 {
     /// <summary>
-    /// Shows a message with an OK button, or a question with Yes and No.
-    /// The dialog result is true only for OK and Yes; Esc and the close button mean No.
+    /// Shows a message or a choice with action-specific labels.
+    /// Escape and closing the dialog cancel the action.
     /// </summary>
     public sealed partial class MessageDialog : Window
     {
@@ -30,7 +30,12 @@ namespace SMB4LeagueImportTool.Views
 
             Title = message.Title;
             MessageText.Text = message.Text.TrimEnd();
-            AcceptButton.Content = isQuestion ? "Yes" : "OK";
+            AcceptButton.Content = isQuestion ? message.AcceptLabel : "OK";
+            NoButton.Content = message.CancelLabel;
+            AcceptButton.Classes.Set("accent", !message.DefaultNo);
+            NoButton.Classes.Set("accent", message.DefaultNo);
+            ReviewDetails.IsVisible = message.Details != null;
+            DetailsText.Text = message.Details;
             AcceptButton.IsCancel = !isQuestion;
             NoButton.IsVisible = isQuestion;
 
@@ -58,7 +63,7 @@ namespace SMB4LeagueImportTool.Views
             AddHandler(KeyDownEvent, Dialog_KeyDown, RoutingStrategies.Tunnel);
         }
 
-        // Same keys as a Windows message box: Y and N answer, Ctrl+C copies the message.
+        // Require an intentional Alt+Y for actions that default to keeping the user's work.
         private async void Dialog_KeyDown(object? sender, KeyEventArgs e)
         {
             if (_isQuestion &&
@@ -66,6 +71,9 @@ namespace SMB4LeagueImportTool.Views
                 e.KeyModifiers is KeyModifiers.None or KeyModifiers.Alt)
             {
                 e.Handled = true;
+                if (e.Key == Key.Y && NoButton.IsDefault && e.KeyModifiers == KeyModifiers.None)
+                    return;
+
                 Close(e.Key == Key.Y);
             }
             else if (string.IsNullOrEmpty(MessageText.SelectedText) &&
@@ -75,7 +83,8 @@ namespace SMB4LeagueImportTool.Views
                 e.Handled = true;
 
                 if (Clipboard is not null)
-                    await Clipboard.SetTextAsync($"{Title}{Environment.NewLine}{Environment.NewLine}{MessageText.Text}");
+                    await Clipboard.SetTextAsync($"{Title}\n\n{MessageText.Text}" +
+                        (ReviewDetails.IsVisible ? $"\n\n{DetailsText.Text}" : ""));
             }
         }
 

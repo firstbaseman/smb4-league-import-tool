@@ -31,12 +31,13 @@ namespace SMB4LeagueImportTool.Core
                 string rawGuid;
                 string displayName;
                 bool isFranchise;
+                LeagueStructure? structure;
 
                 try
                 {
                     string tempSqlitePath = savManager.DecompressSavToTemp(leagueSavPath);
 
-                    (rawGuid, string? name, isFranchise) = ReadLeague(tempSqlitePath);
+                    (rawGuid, string? name, isFranchise, structure) = ReadLeague(tempSqlitePath);
                     if (!LeagueGuidHelper.IsValidRawGuidHex(rawGuid))
                         throw new InvalidDataException("Missing or invalid league ID.");
                     displayName = name ?? Path.GetFileNameWithoutExtension(fileName);
@@ -86,6 +87,7 @@ namespace SMB4LeagueImportTool.Core
                     DisplayGuid = LeagueGuidHelper.ToDisplayGuid(rawGuid),
                     Name = displayName,
                     Kind = kind,
+                    Structure = structure,
                     SaveFileName = fileName
                 };
 
@@ -101,7 +103,7 @@ namespace SMB4LeagueImportTool.Core
             return result;
         }
 
-        private static (string RawGuid, string? Name, bool IsFranchise) ReadLeague(string sqlitePath)
+        private static (string RawGuid, string? Name, bool IsFranchise, LeagueStructure? Structure) ReadLeague(string sqlitePath)
         {
             string rawGuid = string.Empty;
             string? name = null;
@@ -122,17 +124,39 @@ namespace SMB4LeagueImportTool.Core
                 }
             }
 
+            LeagueStructure? structure = ReadStructure(conn, rawGuid);
             try
             {
                 using var franchiseCmd = new SqliteCommand(Smb4SqlQueries.DetectFranchiseSave, conn);
                 using var franchiseReader = franchiseCmd.ExecuteReader();
 
-                return (rawGuid, name, franchiseReader.Read());
+                return (rawGuid, name, franchiseReader.Read(), structure);
             }
             catch (SqliteException)
             {
                 // Table may not exist in pure league saves; that's fine.
-                return (rawGuid, name, false);
+                return (rawGuid, name, false, structure);
+            }
+        }
+
+        private static LeagueStructure? ReadStructure(SqliteConnection connection, string rawGuid)
+        {
+            if (!LeagueGuidHelper.IsValidRawGuidHex(rawGuid))
+                return null;
+
+            try
+            {
+                using var query = new SqliteCommand(Smb4SqlQueries.ReadLeagueStructure, connection);
+                query.Parameters.Add("@leagueGuid", SqliteType.Blob).Value = LeagueGuidHelper.HexToBytes(rawGuid);
+                using var reader = query.ExecuteReader();
+                return reader.Read()
+                    ? new LeagueStructure(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2))
+                    : null;
+            }
+            catch (SqliteException)
+            {
+                // Some saves lack the optional membership tables. Registration still works.
+                return null;
             }
         }
 

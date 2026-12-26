@@ -12,8 +12,8 @@
 
   <Window.Styles>
     <Style Selector="Button">
-      <Setter Property="Width" Value="88" />
-      <Setter Property="Height" Value="30" />
+      <Setter Property="MinWidth" Value="96" />
+      <Setter Property="MinHeight" Value="34" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -22,13 +22,18 @@
   <Grid RowDefinitions="*,Auto" ColumnDefinitions="Auto,*">
     <PathIcon Name="MessageIcon" Width="32" Height="32" Margin="20,20,0,20" VerticalAlignment="Top" />
     <ScrollViewer Grid.Column="1" MaxHeight="420" Margin="16,20,4,20">
-      <SelectableTextBlock Name="MessageText" TextWrapping="Wrap" Margin="0,0,16,0" MinHeight="32" />
+      <StackPanel Spacing="12" Margin="0,0,16,0">
+        <SelectableTextBlock Name="MessageText" TextWrapping="Wrap" MinHeight="32"/>
+        <Expander Name="ReviewDetails" Header="Save location and full IDs" HorizontalAlignment="Stretch" IsVisible="False">
+          <TextBlock Name="DetailsText" TextWrapping="Wrap" FontSize="13"/>
+        </Expander>
+      </StackPanel>
     </ScrollViewer>
 
     <Border Grid.Row="1" Grid.ColumnSpan="2" Padding="12"
             Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Name="AcceptButton" IsDefault="True" Classes="accent" Click="AcceptButton_Click" />
+        <Button Name="AcceptButton" IsDefault="True" Click="AcceptButton_Click" />
         <Button Name="NoButton" Content="No" IsCancel="True" Click="NoButton_Click" />
       </StackPanel>
     </Border>

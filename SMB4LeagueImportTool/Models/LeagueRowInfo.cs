@@ -1,5 +1,7 @@
 ﻿namespace SMB4LeagueImportTool.Models
 {
+    public sealed record LeagueStructure(int Teams, int Divisions, int Conferences);
+
     // Core data for a single league/franchise row.
     // Backed by data from master.sav and each league-*.sav file.
     public sealed class LeagueRowInfo
@@ -8,6 +10,7 @@
         public string DisplayGuid { get; init; } = string.Empty;
         public string Name { get; init; } = string.Empty;
         public LeagueKind Kind { get; init; } = LeagueKind.Unknown;
+        public LeagueStructure? Structure { get; init; }
         public string SaveFileName { get; init; } = string.Empty;
 
         public bool HasValidGuid => !string.IsNullOrWhiteSpace(RawGuidHex);

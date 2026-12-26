@@ -58,18 +58,25 @@ namespace SMB4LeagueImportTool.ViewModels
 
         public static readonly DialogMessage SqliteInitFailed = Error(
             "The SQLite engine the tool uses failed to initialize.\n\n" +
-            "Check that you are using the executable for your operating system and that " +
-            "your account can extract the bundled libraries. Open the logs for details.",
+            "Extract the archive and try again. If the problem continues, open the logs and include the error in your bug report.",
             "SQLite Initialization Error");
+
+        public static DialogMessage Help() => Info(
+            "Close SMB4 and back up your saves. Copy your league file beside master.sav. Choose that folder or click Reload. Check the league, then review and save your changes. Unchecking a league keeps the file.\n\n" +
+            "Registered and Unregistered show what's on disk. Pending changes shows every edit, even during a search.\n\nSelect a row and open File actions in Save details to export a copy. This leaves registration unchanged.\n\n" +
+            "Ctrl+F   Search by name, type, GUID or filename\n" +
+            "Space   Toggle the selected registration\n" +
+            "Ctrl+S   Review changes\n" +
+            "F5        Reload saves\n\n" +
+            "Find your saves in the folder containing master.sav.\n" +
+            (OperatingSystem.IsWindows()
+                ? @"%LOCALAPPDATA%\Metalhead\Super Mega Baseball 4\<SteamID64>"
+                : "Steam library → steamapps/compatdata/1487210/pfx/drive_c/users/steamuser/AppData/Local/Metalhead/Super Mega Baseball 4/<SteamID64>"),
+            "Help");
 
         public static DialogMessage About() => Info(
             $"{VersionInfo.FullVersion}\n\n" +
-            "SMB4 LIT is a utility that allows you to import and register " +
-            "custom leagues and franchises for Super Mega Baseball 4 so that " +
-            "they appear properly in your game.\n\n" +
-            "If someone shares a custom league or franchise with you, or if you " +
-            "create multiple leagues yourself, this tool integrates them cleanly " +
-            "into your own save structure.\n\n" +
+            "Register custom leagues and franchises in Super Mega Baseball 4.\n\n" +
             "Developed by Ari: https://github.com/firstbaseman/\n\n" +
             "Ko-fi Support: https://ko-fi.com/firstbaseman/\n\n" +
             $"Log file:\n{AppLogger.LogFilePath}\n",
@@ -116,21 +123,36 @@ namespace SMB4LeagueImportTool.ViewModels
             "An error occurred while exporting the save file:\n\n" + ex.Message,
             "Export Error");
 
-        public static DialogMessage DiscardChanges(string actionDescription) => Warning(
-            "You have unsaved registration changes.\n\n" +
-            $"If you continue, those changes will be discarded before you {actionDescription}.\n\n" +
-            "Do you want to continue?",
-            "Discard Unsaved Changes?");
+        public static DialogMessage DiscardChanges(string? actionDescription = null) => Warning(
+            (actionDescription is null
+                ? "Discard all pending changes, including edits hidden by filters?\n\n"
+                : $"You'll lose your pending changes if you {actionDescription}.\n\n") +
+            "Your saved registrations and league files will stay as they are.",
+            "Discard Unsaved Changes?") with
+            {
+                DefaultNo = true,
+                AcceptLabel = "Discard changes",
+                CancelLabel = "Keep editing"
+            };
 
         public static DialogMessage ConfirmSave(int registeredBefore, int registeredAfter,
-            string folder, IEnumerable<LeagueGridRow> changes) => Warning(
-            $"Update {Path.Combine(folder, "master.sav")}\n\n" +
-            $"Registered Leagues/Franchises Before: {registeredBefore}\n" +
-            $"Registered Leagues/Franchises After:  {registeredAfter}\n\n" +
-            string.Join("\n", changes.OrderByDescending(r => r.IsRegistered)
-                .Select(r => $"{r.Status}: {r.Name} ({r.DisplayGuid})")) +
-            "\n\nUnregistering leaves the save file in place. Save these changes?",
-            "Confirm Save Changes");
+            string folder, IEnumerable<LeagueGridRow> changes)
+        {
+            var rows = changes.OrderByDescending(row => row.IsRegistered).ToArray();
+            var actions = rows.Select(row => $"{row.Status}: {row.Name}  ·  {row.ShortId}");
+            var identifiers = rows.Select(row => $"{row.Status}: {row.Name}\n{row.DisplayGuid}");
+
+            return Warning(
+                string.Join("\n", actions) +
+                $"\n\nRegistered saves: {registeredBefore} → {registeredAfter}\n\n" +
+                "LIT will back up master.sav before updating it. Unregistering a save leaves its file in place.",
+                "Confirm Save Changes") with
+            {
+                AcceptLabel = "Save changes",
+                CancelLabel = "Cancel",
+                Details = Path.Combine(folder, "master.sav") + "\n\n" + string.Join("\n", identifiers)
+            };
+        }
 
         public static DialogMessage GameIsRunning(
             Smb4GameProcessInfo process,
@@ -148,14 +170,14 @@ namespace SMB4LeagueImportTool.ViewModels
                 (m.Conflict ? "\nSkipped: overlapping filenames. Resolve manually and reload."
                 : m.BackupName != null ? $"\nExisting file will be backed up to {m.BackupName}" : ""))) +
             "\n\nRepair the eligible files now?",
-            "Repair League Save Filenames?") with { DefaultNo = true };
+            "Repair League Save Filenames?") with { DefaultNo = true, AcceptLabel = "Repair filenames", CancelLabel = "Skip repair" };
 
         public static DialogMessage MissingCheckedSaves(IEnumerable<LeagueRowInfo> missing) => Warning(
             Lines(
                 [
                     "One or more checked entries do not have a matching league-*.sav file.",
                     "",
-                    "These entries cannot be safely registered because master.sav would reference saves that do not exist.",
+                    "Choose Show missing to find them. Restore the files and reload, or uncheck the entries to unregister them. Reloading discards pending changes.",
                     "",
                     "Missing checked saves:",
                     ""

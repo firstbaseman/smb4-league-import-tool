@@ -66,7 +66,6 @@ namespace SMB4LeagueImportTool.ViewModels
         [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
         [NotifyCanExecuteChangedFor(nameof(DiscardCommand))]
         [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
-        [NotifyPropertyChangedFor(nameof(LoadCaption))]
         public partial bool IsDataLoaded { get; set; }
 
         [ObservableProperty]
@@ -93,10 +92,7 @@ namespace SMB4LeagueImportTool.ViewModels
             if (last is null || !Smb4SaveFolderValidator.IsValid(last))
                 return;
 
-            await ApplySelectedSavesFolderAsync(
-                last,
-                "Previous Folder Loaded. Click on \"Load saves\" to get started.",
-                saveAsLastUsedFolder: false);
+            await ApplySelectedSavesFolderAsync(last, remember: false);
         });
 
         /// <summary>
@@ -128,6 +124,9 @@ namespace SMB4LeagueImportTool.ViewModels
         // -------------------- commands --------------------
 
         [RelayCommand(AllowConcurrentExecutions = true)]
+        private Task HelpAsync() => RunExclusiveAsync(() => dialogs.ShowAsync(UserMessages.Help()));
+
+        [RelayCommand(AllowConcurrentExecutions = true)]
         private Task AboutAsync() => RunExclusiveAsync(() => dialogs.ShowAsync(UserMessages.About()));
 
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(IsIdle))]
@@ -150,10 +149,7 @@ namespace SMB4LeagueImportTool.ViewModels
             if (!await ConfirmDiscardUnsavedChangesAsync("select a different saves folder"))
                 return;
 
-            await ApplySelectedSavesFolderAsync(
-                selectedPath,
-                "Saves folder selected. Click on \"Load saves\" to get started.",
-                saveAsLastUsedFolder: true);
+            await ApplySelectedSavesFolderAsync(selectedPath, remember: true);
         });
 
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(IsIdle))]
@@ -193,7 +189,9 @@ namespace SMB4LeagueImportTool.ViewModels
         });
 
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanLoad))]
-        private Task LoadAsync() => RunExclusiveAsync(async () =>
+        private Task LoadAsync() => RunExclusiveAsync(LoadCurrentFolderAsync);
+
+        private async Task LoadCurrentFolderAsync()
         {
             if (_savesFolderPath is null)
             {
@@ -203,7 +201,11 @@ namespace SMB4LeagueImportTool.ViewModels
             }
 
             if (await BlockIfSmb4IsRunningAsync("load leagues and franchises"))
+            {
+                if (!IsDataLoaded)
+                    StatusText = "Close SMB4, then click Retry loading.";
                 return;
+            }
 
             if (!await ConfirmDiscardUnsavedChangesAsync("reload leagues and franchises"))
                 return;
@@ -222,7 +224,7 @@ namespace SMB4LeagueImportTool.ViewModels
                 await dialogs.ShowAsync(
                     IsSqliteInitError(ex) ? UserMessages.SqliteInitFailed : UserMessages.LoadFailed(ex));
             }
-        });
+        }
 
         // Workflow for Save Changes:
         // 1. Build the new list of registered GUIDs, in load order even when the rows are sorted.
@@ -268,6 +270,7 @@ namespace SMB4LeagueImportTool.ViewModels
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExport))]
         private Task ExportAsync() => RunExclusiveAsync(async () =>
         {
+            DismissNotice();
             if (await BlockIfSmb4IsRunningAsync("export a save file"))
                 return;
 
@@ -309,13 +312,14 @@ namespace SMB4LeagueImportTool.ViewModels
 
             string? destination = await filePicker.PickExportPathAsync(Path.GetFileName(sourcePath));
 
-            if (destination is null)
+            // The game can start while the export dialog is open.
+            if (destination is null || await BlockIfSmb4IsRunningAsync("export a save file"))
                 return;
 
             try
             {
                 LeagueSaveExporter.Export(_savesFolderPath, info, destination);
-                StatusText = $"Exported {info.Name} to {Path.GetFileName(destination)}.";
+                Notice = $"Exported {info.Name} to {Path.GetFileName(destination)}.";
             }
             catch (Exception ex)
             {
@@ -375,50 +379,7 @@ namespace SMB4LeagueImportTool.ViewModels
                 return;
             }
 
-            // Discover the entire batch without moving files. Only reviewed pairs may be repaired.
-            var loadResult = await RunInBackgroundAsync(() =>
-            {
-                var preview = new List<LeagueFilenameMismatchInfo>();
-                var scan = LeagueImportLoader.Load(savesFolderPath, item =>
-                {
-                    preview.Add(item);
-                    return false;
-                });
-                if (preview.Count == 0) return scan;
-
-                var sources = preview.Select(m => m.OldName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                foreach (var group in preview.GroupBy(m => m.CorrectName, StringComparer.OrdinalIgnoreCase))
-                    if (sources.Contains(group.Key) || group.Count() > 1)
-                        foreach (var item in group) item.Conflict = true;
-
-                // The dialog service dispatches to the UI thread while this worker waits.
-                if (!dialogs.ConfirmAsync(UserMessages.RepairFilenames(preview)).GetAwaiter().GetResult())
-                    return scan;
-                var process = system.FindRunningGame();
-                if (process != null)
-                {
-                    dialogs.ShowAsync(UserMessages.GameIsRunning(process, "repair filenames")).GetAwaiter().GetResult();
-                    return scan;
-                }
-
-                var approved = preview.Where(m => !m.Conflict).ToDictionary(m => m.OldName);
-                var result = LeagueImportLoader.Load(savesFolderPath, item =>
-                {
-                    if (!approved.TryGetValue(item.OldName, out var plan) ||
-                        plan.CorrectName != item.CorrectName || plan.LeagueName != item.LeagueName ||
-                        (plan.BackupName == null) != (item.BackupName == null))
-                        return false;
-                    item.BackupName = plan.BackupName;
-                    return true;
-                });
-
-                if (result.RenamedSaves.Count == 0) return result;
-                // A collision may have replaced a file that was already scanned.
-                var refreshed = LeagueImportLoader.Load(savesFolderPath, _ => false);
-                refreshed.RenamedSaves.AddRange(result.RenamedSaves);
-                refreshed.FailedRenames.AddRange(result.FailedRenames);
-                return refreshed;
-            });
+            var loadResult = await RunWhileBusyAsync(() => ScanAndRepairAsync(savesFolderPath));
 
             if (!loadResult.HasLeagueSaveFiles || loadResult.DisplayBuild is null)
             {
@@ -439,6 +400,79 @@ namespace SMB4LeagueImportTool.ViewModels
                 await dialogs.ShowAsync(UserMessages.RepairsFailed(loadResult.FailedRenames));
         }
 
+        private async Task<LeagueImportLoadResult> ScanAndRepairAsync(string savesFolderPath)
+        {
+            var preview = new List<LeagueFilenameMismatchInfo>();
+
+            // The first scan only collects proposed renames. No files move before review.
+            var scan = await Task.Run(() => LeagueImportLoader.Load(savesFolderPath, mismatch =>
+            {
+                preview.Add(mismatch);
+                return false;
+            }));
+
+            if (preview.Count == 0)
+                return scan;
+
+            MarkConflictingRenames(preview);
+            if (!await dialogs.ConfirmAsync(UserMessages.RepairFilenames(preview)))
+                return scan;
+
+            if (await BlockIfSmb4IsRunningAsync("repair filenames"))
+                return scan;
+
+            return await Task.Run(() => ApplyReviewedRenames(savesFolderPath, preview));
+        }
+
+        private static void MarkConflictingRenames(List<LeagueFilenameMismatchInfo> preview)
+        {
+            // Never rename onto another source or let two files claim the same name.
+            var comparer = StringComparer.OrdinalIgnoreCase;
+            var sourceNames = preview.Select(item => item.OldName).ToHashSet(comparer);
+
+            foreach (var destination in preview.GroupBy(item => item.CorrectName, comparer))
+            {
+                if (!sourceNames.Contains(destination.Key) && destination.Count() == 1)
+                    continue;
+
+                foreach (var item in destination)
+                    item.Conflict = true;
+            }
+        }
+
+        private static LeagueImportLoadResult ApplyReviewedRenames(
+            string savesFolderPath,
+            List<LeagueFilenameMismatchInfo> preview)
+        {
+            var approved = preview.Where(item => !item.Conflict).ToDictionary(item => item.OldName);
+
+            bool MatchesReview(LeagueFilenameMismatchInfo current)
+            {
+                if (!approved.TryGetValue(current.OldName, out var reviewed))
+                    return false;
+
+                // A destination may have appeared or disappeared while the dialog was open.
+                bool sameBackupRequirement = (reviewed.BackupName is null) == (current.BackupName is null);
+                if (reviewed.CorrectName != current.CorrectName ||
+                    reviewed.LeagueName != current.LeagueName ||
+                    !sameBackupRequirement)
+                    return false;
+
+                current.BackupName = reviewed.BackupName;
+                return true;
+            }
+
+            var result = LeagueImportLoader.Load(savesFolderPath, MatchesReview);
+            if (result.RenamedSaves.Count == 0)
+                return result;
+
+            // A rename may have replaced a file already scanned. Rebuild rows from disk.
+            var refreshed = LeagueImportLoader.Load(savesFolderPath, _ => false);
+            refreshed.RenamedSaves.AddRange(result.RenamedSaves);
+            refreshed.FailedRenames.AddRange(result.FailedRenames);
+            return refreshed;
+        }
+
         private void ApplyLeagueDisplayBuild(LeagueDisplayBuildResult displayBuild)
         {
             _initialRegisteredCount = displayBuild.InitialRegisteredCount;
@@ -448,8 +482,11 @@ namespace SMB4LeagueImportTool.ViewModels
 
             SetRows(displayBuild.RowsInDisplayOrder);
 
-            StatusText =
-                $"All defaults loaded, {displayBuild.CustomCount} custom league(s) found, {displayBuild.FranchiseCount} franchise(s) found.";
+            int available = Rows.Count(row => !row.Missing && !row.Unreadable);
+            int unreadable = Rows.Count(row => row.Unreadable);
+            StatusText = $"Loaded {available} of {Rows.Count} saves.";
+            if (unreadable > 0)
+                StatusText += $" {unreadable} unreadable.";
 
             AppLogger.Info(
                 $"Load summary: defaults={displayBuild.DefaultCount}, customs={displayBuild.CustomCount}, franchises={displayBuild.FranchiseCount}, registered={_initialRegisteredCount}.");
@@ -469,11 +506,14 @@ namespace SMB4LeagueImportTool.ViewModels
 
         private void SetRows(IEnumerable<LeagueRowViewModel> models)
         {
+            DismissNotice();
+            ShowMissingOnly = false;
+            _beforeMissing = null;
             IsSortedAscending = NameAscending = null;
             _rowsInLoadOrder = [.. models.Select(m => new LeagueGridRow(m, RefreshUnsavedChangesState))];
             Rows = _rowsInLoadOrder;
             Search = string.Empty;
-            Filter = 0;
+            Filter = AllSavesTab;
             RefreshView();
 
             // Export works on the selected row, so there is always one after a load.
@@ -514,13 +554,11 @@ namespace SMB4LeagueImportTool.ViewModels
         {
             try
             {
-                await RunInBackgroundAsync(() =>
+                await RunWhileBusyAsync(() => Task.Run(() =>
                 {
-                    MasterLeagueRegistry.RewriteRegisteredGuids(
-                        savesFolderPath,
-                        changePlan.NewRegisteredGuids);
+                    MasterLeagueRegistry.RewriteRegisteredGuids(savesFolderPath, changePlan.NewRegisteredGuids);
                     return true;
-                });
+                }));
 
                 AppLogger.Info("Save operation completed successfully.");
 
@@ -529,7 +567,18 @@ namespace SMB4LeagueImportTool.ViewModels
                     changePlan.NewRegisteredGuids,
                     StringComparer.OrdinalIgnoreCase);
 
-                foreach (var row in Rows) row.Saved = row.IsRegistered;
+                foreach (var row in Rows)
+                    row.Saved = row.IsRegistered;
+
+                // A missing entry that was unregistered no longer exists in either source.
+                if (Rows.Any(row => row.Missing && !row.Saved))
+                {
+                    _rowsInLoadOrder = _rowsInLoadOrder.Where(row => !row.Missing || row.Saved).ToArray();
+                    Rows = Rows.Where(row => !row.Missing || row.Saved).ToArray();
+                    if (ShowMissingOnly && !Rows.Any(row => row.Missing))
+                        ToggleMissing();
+                }
+
                 RefreshView(SelectedRow);
                 StatusText = "Saved changes successfully. A timestamped backup of master.sav was created.";
                 HasUnsavedChanges = false;
@@ -544,10 +593,7 @@ namespace SMB4LeagueImportTool.ViewModels
 
         // -------------------- helpers --------------------
 
-        private async Task ApplySelectedSavesFolderAsync(
-            string savesFolderPath,
-            string statusText,
-            bool saveAsLastUsedFolder)
+        private async Task ApplySelectedSavesFolderAsync(string savesFolderPath, bool remember)
         {
             _savesFolderPath = savesFolderPath;
             ClearLoadedData();
@@ -567,13 +613,11 @@ namespace SMB4LeagueImportTool.ViewModels
             }
 
             SavesFolderText = savesFolderPath;
-            StatusText = statusText;
-
-            if (saveAsLastUsedFolder)
+            if (remember)
                 settings.SaveLastSavesFolder(savesFolderPath);
 
-            // Path is valid, but league data must still be loaded.
             IsFolderReady = true;
+            await LoadCurrentFolderAsync();
         }
 
         private async Task<bool> BlockIfSmb4IsRunningAsync(string attemptedAction)
@@ -607,7 +651,8 @@ namespace SMB4LeagueImportTool.ViewModels
 
         private void RefreshUnsavedChangesState()
         {
-            if (_resetting) return;
+            if (_restoringRegistrations)
+                return;
             HasUnsavedChanges = IsDataLoaded && BuildCurrentRegistrationChangePlan().HasChanges;
             RefreshView(SelectedRow);
             StatusText = HasUnsavedChanges ? "Pending changes…" : "No pending changes.";
@@ -622,13 +667,13 @@ namespace SMB4LeagueImportTool.ViewModels
             ex is TypeInitializationException tie &&
             tie.TypeName?.Contains("Microsoft.Data.Sqlite.SqliteConnection") == true;
 
-        private async Task<T> RunInBackgroundAsync<T>(Func<T> work)
+        private async Task<T> RunWhileBusyAsync<T>(Func<Task<T>> work)
         {
             IsBusy = true;
 
             try
             {
-                return await Task.Run(work);
+                return await work();
             }
             finally
             {

@@ -16,6 +16,7 @@ namespace SMB4LeagueImportTool.Core
             ArgumentNullException.ThrowIfNull(initialRegisteredGuids);
 
             var plan = new LeagueRegistrationChangePlan();
+            var registered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var row in currentRows)
             {
@@ -30,18 +31,16 @@ namespace SMB4LeagueImportTool.Core
 
                 string rawGuid = LeagueGuidHelper.NormalizeRawGuidHex(info.RawGuidHex);
 
+                if (!registered.Add(rawGuid))
+                    continue;
+
                 plan.NewRegisteredGuids.Add(rawGuid);
 
                 if (rowModel.IsMissingNonDefaultSave)
                     plan.MissingCheckedSaves.Add(info);
             }
 
-            var newRegisteredSet = new HashSet<string>(
-                plan.NewRegisteredGuids,
-                StringComparer.OrdinalIgnoreCase);
-
-            plan.HasChanges =
-                !newRegisteredSet.SetEquals(initialRegisteredGuids);
+            plan.HasChanges = !registered.SetEquals(initialRegisteredGuids);
 
             return plan;
         }

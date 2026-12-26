@@ -33,6 +33,8 @@ namespace SMB4LeagueImportTool.Tests
     {
         public string? SavesFolder { get; set; }
 
+        public Action? OnPickingExportPath { get; set; }
+
         public string? ExportPath { get; set; }
 
         public string? SuggestedExportName { get; private set; }
@@ -42,6 +44,7 @@ namespace SMB4LeagueImportTool.Tests
         public Task<string?> PickExportPathAsync(string suggestedFileName)
         {
             SuggestedExportName = suggestedFileName;
+            OnPickingExportPath?.Invoke();
             return Task.FromResult(ExportPath);
         }
     }

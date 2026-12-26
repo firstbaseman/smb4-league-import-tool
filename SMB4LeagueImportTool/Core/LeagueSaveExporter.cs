@@ -36,7 +36,35 @@ namespace SMB4LeagueImportTool.Core
 
             string sourcePath = GetSourcePath(savesFolderPath, leagueInfo);
 
-            File.Copy(sourcePath, destinationPath, overwrite: true);
+            string destination = Path.GetFullPath(destinationPath);
+            string fileName = Path.GetFileName(Path.TrimEndingDirectorySeparator(destination)).TrimEnd(' ', '.');
+            if (fileName.Equals("master.sav", StringComparison.OrdinalIgnoreCase) ||
+                fileName.StartsWith("master.sav:", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Export can't replace master.sav. Choose a different filename for the league or franchise.");
+            }
+
+            if (string.Equals(Path.GetFullPath(sourcePath), destination, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Choose a destination different from the original save.");
+
+            // Replace the directory entry instead of writing through a link to master.sav.
+            string folder = Path.GetDirectoryName(destination)!;
+            string temporaryPath = Path.Combine(folder, Path.GetRandomFileName());
+            var output = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            try
+            {
+                using (output)
+                using (var input = File.OpenRead(sourcePath))
+                    input.CopyTo(output);
+
+                File.Move(temporaryPath, destination, overwrite: true);
+            }
+            catch
+            {
+                File.Delete(temporaryPath);
+                throw;
+            }
 
             AppLogger.Info(
                 $"Exported '{leagueInfo.Name}' from '{sourcePath}' to '{destinationPath}'.");

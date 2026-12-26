@@ -78,47 +78,37 @@ namespace SMB4LeagueImportTool.Core
             using var savManager = new SavManager();
             string tempSqlitePath = savManager.DecompressSavToTemp(masterSavPath);
 
-            using (var conn = SqliteConnectionFactory.CreateReadWrite(tempSqlitePath))
-            {
-                conn.Open();
-
-                using var tx = conn.BeginTransaction();
-
-                using (var deleteCmd = conn.CreateCommand())
-                {
-                    deleteCmd.CommandText = Smb4SqlQueries.DeleteRegisteredLeagueGuids;
-                    deleteCmd.Transaction = tx;
-                    deleteCmd.ExecuteNonQuery();
-                }
-
-                using (var insertCmd = conn.CreateCommand())
-                {
-                    insertCmd.CommandText = Smb4SqlQueries.InsertRegisteredLeagueGuid;
-
-                    insertCmd.Transaction = tx;
-
-                    var guidParam = insertCmd.CreateParameter();
-                    guidParam.ParameterName = "@guid";
-                    guidParam.SqliteType = SqliteType.Blob;
-                    insertCmd.Parameters.Add(guidParam);
-
-                    foreach (var rawHex in normalizedGuids)
-                    {
-                        guidParam.Value = LeagueGuidHelper.HexToBytes(rawHex);
-                        insertCmd.ExecuteNonQuery();
-                    }
-                }
-
-                tx.Commit();
-            }
-
-            // Ensure no pooled connections are still holding the temp SQLite file.
-            SqliteConnection.ClearAllPools();
-
+            // Close SQLite before compressing the edited database into the replacement save.
+            ReplaceRegistrations(tempSqlitePath, normalizedGuids);
             savManager.RepackTempSqliteToSav(tempSqlitePath, masterSavPath);
 
             AppLogger.Info(
                 $"Rewrote master.sav registration list with {normalizedGuids.Count} GUID(s).");
+        }
+
+        private static void ReplaceRegistrations(string sqlitePath, IEnumerable<string> guids)
+        {
+            using var connection = SqliteConnectionFactory.CreateReadWrite(sqlitePath);
+            connection.Open();
+
+            using var transaction = connection.BeginTransaction();
+            using var delete = connection.CreateCommand();
+            delete.Transaction = transaction;
+            delete.CommandText = Smb4SqlQueries.DeleteRegisteredLeagueGuids;
+            delete.ExecuteNonQuery();
+
+            using var insert = connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = Smb4SqlQueries.InsertRegisteredLeagueGuid;
+            var guidParameter = insert.Parameters.Add("@guid", SqliteType.Blob);
+
+            foreach (string guid in guids)
+            {
+                guidParameter.Value = LeagueGuidHelper.HexToBytes(guid);
+                insert.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
         }
     }
 }

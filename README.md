@@ -3,7 +3,7 @@
 
 # Super Mega Baseball 4 League Import Tool (LIT)
 
-**Version 0.21A (December 25, 2026)** · [Download for Windows or Linux](#download) · [Quick tutorial](#quick-tutorial)
+**Version 0.21A (December 24, 2026)** · [Download for Windows or Linux](#download) · [Quick tutorial](#quick-tutorial)
 
 You download a league, drop the `league-*.sav` file into your saves folder, fire up **Super Mega Baseball 4** and... nothing.
 
@@ -13,7 +13,7 @@ You can sit there looking right at the file in Windows Explorer. So why can't SM
 
 SMB4 keeps a list of the leagues and franchises it loads in a file called `master.sav`. Copying somebody's league into your folder gets the save onto your PC. It doesn't add that league to the list.
 
-That's where the **League Import Tool (LIT)** comes in. Load your saves, check **Registered** next to the league you want and click **Review changes**. LIT updates the list and backs up `master.sav`.
+That's where the **League Import Tool (LIT)** comes in. Choose your saves folder, check **Registered** next to the league you want and click **Review changes**. LIT updates the list and backs up `master.sav`.
 
 Change your mind? Uncheck it and save again. The league disappears from the game. The file stays right where you put it.
 
@@ -66,27 +66,27 @@ On Linux, see [Linux / Steam Deck](#linux--steam-deck).
 
 ### 4. Select your SMB4 saves folder
 
-Choose **Change folder…** and open the folder containing `master.sav` and your `league-*.sav` files. On Windows, look under `%LOCALAPPDATA%\Metalhead\Super Mega Baseball 4\<SteamID64>`.
+Click **Choose saves folder…** and open the folder containing `master.sav` and your `league-*.sav` files. On Windows, look under `%LOCALAPPDATA%\Metalhead\Super Mega Baseball 4\<SteamID64>`.
 
-LIT remembers the last folder you used. I'm using a copy with sample saves here. Keep an eye on **Beta League**.
+LIT loads the folder automatically and remembers it next time. I'm using a copy with sample saves here. Keep an eye on **Beta League**.
 
-![The example folder is selected and the list is ready to load.](docs/screenshots/folder.png)
+![Choose the folder containing master.sav.](docs/screenshots/folder.png)
 
-### 5. Load your leagues/franchises
+### 5. Find your league or franchise
 
-Click **Load saves**. Search by name, type, GUID or filename. The details panel shows the internal GUID alongside the actual filename. **Registered** and **Unregistered** show the saved state. **Pending changes** shows your edits. In this example, **Beta League** is on disk but its **Registered** box is empty.
+Search by name, type, GUID or filename. Open **Details** to compare the GUID, filename and team, division and conference counts when available. **Registered** and **Unregistered** show the saved state. **Pending changes** shows every edit. Switch back to **All saves** and your search is still there. In this example, **Beta League** is on disk but its **Registered** box is empty.
 
 ![Loaded saves with Beta League unchecked and five entries registered.](docs/screenshots/loaded.png)
 
 ### 6. Check or uncheck Registered
 
-Check **Beta League** to make it appear in SMB4. Unchecking a league hides it from the game and leaves its file on disk. The footer counts all pending changes, including any hidden by a filter. Choose **Undo change** for one row or **Discard all** to restore the last saved registrations.
+Check **Beta League** to make it appear in SMB4. Unchecking a league hides it from the game and leaves its file on disk. The footer counts all pending changes, including any hidden by a filter. Choose **Undo** for one row or **Discard all** to restore the last saved registrations.
 
 ![Beta League is now checked and Review changes is enabled.](docs/screenshots/registered.png)
 
 ### 7. Click Review changes
 
-Check the destination, names and registration counts before choosing **Yes**. Adding Beta League increases the count from five to six.
+Check the destination, names and registration counts before clicking **Save changes**. Adding Beta League increases the count from five to six.
 
 ![Confirm Save Changes shows five registrations before and six after.](docs/screenshots/confirm.png)
 
@@ -135,19 +135,15 @@ If `master.sav` references a league/franchise file that is missing, LIT will war
 Each `league-*.sav` file has an internal GUID. 
 Sometimes files are copied, renamed, exported, or shared manually, and the filename no longer matches the internal GUID.
 
-LIT lists mismatches and any destination backups before asking whether to repair filenames. Choosing **Yes** applies the repairs immediately. **Discard all** only undoes pending registration changes.
+LIT lists mismatches and any destination backups before asking whether to repair filenames. Choosing **Repair filenames** applies the repairs immediately. **Discard all** only undoes pending registration changes.
 
 ---
 
 ### Export Saves
 
-Select a league or franchise row and click:
+Select the league or franchise you want to share. Under **Save details**, click **File actions → Export selected save**. On a small screen, open **Details** first. You can export a league without registering it.
 
-```text
-Export save
-```
-
-Pick a new filename or a different folder. If you tell the save dialog to replace an existing file, it will. That includes master.sav.
+Pick a new filename or a different folder. LIT blocks exports to `master.sav` in any folder. Other files can still be replaced, so check the name before you click Save.
 
 ---
 
@@ -175,7 +171,7 @@ On native Windows, logs are usually stored here:
 You can also click:
 
 ```text
-… → Open logs
+Menu → Open logs
 ```
 
 inside the tool.
@@ -200,7 +196,7 @@ Steam Cloud is useful, but when you are editing save files manually, it can also
 
 ## Linux / Steam Deck
 
-> **Experimental** — The Linux build has not been tested on Linux or Steam Deck. Close SMB4 yourself and use a copy of your saves. Running-game detection is unverified.
+> **Experimental** — I tested loading, registration and backups with sample saves in Ubuntu under WSL. I still need to try it on a Steam Deck. Close SMB4 yourself and use a copy of your saves. Running-game detection is unverified.
 
 LIT has a native Linux build for 64-bit PCs and the Steam Deck. It does not need Wine, Proton or Protontricks, even though SMB4 itself runs through Proton.
 
@@ -284,7 +280,7 @@ Use the logs.
 Click:
 
 ```text
-… → Open logs
+Menu → Open logs
 ```
 
 or manually check the log path shown by the tool.
